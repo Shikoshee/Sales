@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Inventra">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
-
+<script src="./modal.js"></script>
 <script>
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
@@ -229,6 +229,7 @@ header {
   
 </style>
 
+  <link rel="stylesheet" href="./css/inventra-extra.css">
 </head>
 <body>
   <!-- ═══════════════════════════════════════════════════════
@@ -420,146 +421,40 @@ function dismissInstall(e) {
 
   <!-- Login Section -->
   <div class="container">
-    <h2>Login</h2>
+    <h2 id="formTitle">Login</h2>
     <form id="loginForm">
       <div class="form-group">
-       <label for="email">Email</label>
-<input type="email" id="email" required>
+        <label for="email">Email</label>
+        <input type="email" id="email" required autocomplete="username">
       </div>
       <div class="form-group">
         <label for="password">Password</label>
-        <input type="password" id="password" required>
-      </div>
-      <div class="form-group">
-        <label for="role">Role</label>
-        <select id="role" required>
-          <option value="Admin">Admin</option>
-          <option value="User">User</option>
-        </select>
+        <input type="password" id="password" required autocomplete="current-password">
       </div>
       <button class="btn" type="submit">Login</button>
-      <p id="errorMsg" style="color:red;text-align:center;font-weight:bold;margin-top:0px;"></p>
-    </form>    
-    <p style="margin-top:0px; font-size:0.9rem; color:#666;">
-Tip: Enter your <b>Email</b>, <b>Password</b> and select <b>Role</b> to log in.    </p>
+      <p style="text-align:center;margin:10px 0 0"><a href="#" id="forgotLink">Forgot password?</a></p>
+    </form>
+    <form id="resetForm" class="hidden">
+      <div class="form-group">
+        <label for="newPassword">New Password (min. 8 characters)</label>
+        <input type="password" id="newPassword" required minlength="8" autocomplete="new-password">
+      </div>
+      <div class="form-group">
+        <label for="newPassword2">Confirm New Password</label>
+        <input type="password" id="newPassword2" required autocomplete="new-password">
+      </div>
+      <button class="btn" type="submit">Save New Password</button>
+    </form>
+    <p id="errorMsg" style="color:red;text-align:center;font-weight:bold;margin-top:8px;"></p>
+    <p style="margin-top:0px; font-size:0.9rem; color:#666;">Your role (Admin or User) is set by the administrator — just enter your email and password.</p>
   </div>
 
   <footer>
     &copy; 2026 Inventra. All Rights Reserved. 
     For enqueries contact +254 716 582 301
   </footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
-    
-const supabaseUrl = "https://quhorqxtzhpuxeujgxfw.supabase.co";
-const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF1aG9ycXh0emhwdXhldWpneGZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwNTI2NzgsImV4cCI6MjA5NTYyODY3OH0._bldtcFHB59obsAsxC7ctKn-EqoQqKnwLTXowo2ppF8";
-
-window.supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
-async function syncPendingUsers() {
-  const pending = JSON.parse(localStorage.getItem("pendingUsers")) || [];
-
-  if (pending.length === 0) return;
-
-  for (const user of pending) {
-    const { error } = await window.supabaseClient
-      .from("users")
-      .upsert(user);
-
-    if (error) {
-      console.error(error);
-      return;
-    }
-  }
-
-  localStorage.removeItem("pendingUsers");
-  console.log("✅ Synced to Supabase");
-}
-window.addEventListener("online", syncPendingUsers);
-
-document.addEventListener("DOMContentLoaded", () => {
-  if (navigator.onLine) syncPendingUsers();
-});
-    // ✅ Create default users if not already stored
-    if (!localStorage.getItem("users")) {
-      const defaultUsers = [
-  { email: "moduledevsphere@gmail.com", password: "123456", role: "Admin" },
-  { email: "shiqueshe@gmail.com", password: "user123", role: "User" }
-];
-      localStorage.setItem("users", JSON.stringify(defaultUsers));
-      console.log("✅ Default users created in localStorage.");
-    }
-
-    const loginForm = document.getElementById("loginForm");
-
-    loginForm.addEventListener("submit", function(event) {
-      event.preventDefault();
-
-const email = document.getElementById("email").value.trim().toLowerCase();      const password = document.getElementById("password").value.trim();
-      const role = document.getElementById("role").value;
-      const errorMsg = document.getElementById("errorMsg");
-
-      const users = JSON.parse(localStorage.getItem("users")) || [];
-
-      // ✅ Check user credentials
-      const validUser = users.find(u =>
-  u.email.toLowerCase() === email &&
-  u.password === password &&
-  u.role === role
-);
-      if (validUser) {
-        // Save session in localStorage
-localStorage.setItem("loggedInUser", JSON.stringify({
-  email,
-  role
-}));
-        alert("✅ Login successful!");
-
-        // Redirect based on role
-        if (role === "Admin") {
-          window.location.href = "Stock.html";
-        } else {
-          window.location.href = "user_stock.html";
-        }
-      } else {
-errorMsg.textContent = "❌ Invalid email, password, or role.";      }
-    });
-    function queueUserForSync(user) {
-  const pending = JSON.parse(localStorage.getItem("pendingUsers")) || [];
-  pending.push(user);
-  localStorage.setItem("pendingUsers", JSON.stringify(pending));
-}
-
-
-async function syncPendingUsers() {
-  const pending =
-    JSON.parse(localStorage.getItem("pendingUsers")) || [];
-
-  if (pending.length === 0) return;
-
-  for (const user of pending) {
-    try {
-      const { error } = await supabase
-        .from("users")
-        .upsert(user);
-
-      if (error) throw error;
-    } catch (err) {
-      console.error("Sync failed:", err);
-      return;
-    }
-  }
-
-  localStorage.removeItem("pendingUsers");
-  console.log("✅ Users synced to Supabase");
-}
-document.addEventListener("DOMContentLoaded", () => {
-  if (navigator.onLine) {
-    syncPendingUsers();
-  }
-});
-  </script>
-  
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="./js/app.js"></script>
+<script src="./js/login.js"></script>
 </body>
-
 </html>

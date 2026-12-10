@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Inventra">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
-
+<script src="./modal.js"></script>
 <script>
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
@@ -45,7 +45,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Manage Users - Inventra</title>
-
+ 
 
   <style>
     * { margin:0; padding:0; box-sizing:border-box; }
@@ -261,15 +261,14 @@
       th, td { padding: 10px; }
     }
   </style>
+  <link rel="stylesheet" href="./css/inventra-extra.css">
 </head>
 <body>
-
 <!-- Toggle Button -->
 <button class="toggle-btn" onclick="toggleSidebar()" aria-label="Toggle menu">
   <i class="ti ti-menu-2"></i>
 </button>
-
-<!-- Sidebar — Admin only page, always shows admin links -->
+<!-- Sidebar (links are built from the logged-in user's role) -->
 <div class="sidebar" id="sidebar">
   <div class="sidebar-logo">
     <i class="ti ti-package" aria-hidden="true"></i>
@@ -279,277 +278,62 @@
   <div id="sidebarLinks"></div>
   <div class="sidebar-spacer"></div>
   <div class="sidebar-divider"></div>
-  <a href="Home Stock.html" class="logout-link">
+  <a href="#" class="logout-link">
     <i class="ti ti-logout" aria-hidden="true"></i>
     <span class="nav-label">Logout</span>
   </a>
 </div>
 
-<!-- Main Content -->
 <div class="main-content">
-
-  <!-- Create User Form -->
   <div class="container">
     <h2>Create New User</h2>
     <div class="msg" id="msg"></div>
-
     <form id="createUserForm" onsubmit="return createUser(event)">
       <div class="form-group">
-        <label for="username">Username:</label>
-        <input type="text" id="username" required>
+        <label for="fullName">Full Name:</label>
+        <input type="text" id="fullName" required maxlength="120">
       </div>
       <div class="form-group">
-        <label for="password">Password:</label>
-        <input type="password" id="password" required>
+        <label for="email">Email (used to log in):</label>
+        <input type="email" id="email" required>
+      </div>
+      <div class="form-group">
+        <label for="password">Password (min. 8 characters):</label>
+        <input type="password" id="password" required minlength="8" autocomplete="new-password">
       </div>
       <div class="form-group">
         <label for="confirm_password">Confirm Password:</label>
-        <input type="password" id="confirm_password" required>
+        <input type="password" id="confirm_password" required autocomplete="new-password">
         <small id="errorMsg" class="error"></small>
       </div>
       <div class="form-group">
         <label for="role">Role:</label>
         <select id="role" required>
-          <option value="User">User</option>
-          <option value="Admin">Admin</option>
+          <option value="user">User (cashier)</option>
         </select>
       </div>
       <button type="submit" class="btn">Create User</button>
     </form>
   </div>
-
-  <!-- User List -->
   <div class="user-list">
     <h2>Existing Users</h2>
     <table id="userTable">
-      <thead>
-        <tr>
-          <th>Username</th>
-          <th>Role</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody id="userTableBody"></tbody>
+      <thead><tr><th>Name / Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody id="userTableBody"><tr><td colspan="4">Loading…</td></tr></tbody>
+    </table>
+    <p class="hint">Accounts are deactivated rather than deleted so their past sales stay linked to them.</p>
+  </div>
+  <div class="user-list hidden" id="auditSection">
+    <h2>🛡 Activity Log <small style="font-size:14px;color:#64748b">(super admin only)</small></h2>
+    <table class="audit-table">
+      <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Details</th></tr></thead>
+      <tbody id="auditBody"></tbody>
     </table>
   </div>
-
 </div>
-<!-- End .main-content -->
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-
-// ── Supabase ──
-const supabaseUrl = "https://quhorqxtzhpuxeujgxfw.supabase.co";
-const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF1aG9ycXh0emhwdXhldWpneGZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwNTI2NzgsImV4cCI6MjA5NTYyODY3OH0._bldtcFHB59obsAsxC7ctKn-EqoQqKnwLTXowo2ppF8";
-const supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
-
-// ── Guard: Admin only ──
-const currentUser = JSON.parse(localStorage.getItem("loggedInUser"));
-if (!currentUser || currentUser.role !== "Admin") {
-  alert("❌ Unauthorized access! Only Admins can manage users.");
-  window.location.href = "Home Stock.html";
-}
-
-// ── Sidebar (Admin links only — this page is admin-only) ──
-const ADMIN_LINKS = [
-  { href:"admin_dashboard.html", icon:"ti-home",          label:"Dashboard" },
-  { href:"Stock.html",           icon:"ti-box",           label:"Stock"     },
-  { href:"Sell.html",            icon:"ti-shopping-cart", label:"Sell"      },
-  { href:"debts.html",           icon:"ti-coin",          label:"Debts"     },
-  { href:"sales_report.html",    icon:"ti-chart-bar",     label:"Reports"   },
-  { href:"manage_user.html",     icon:"ti-users",         label:"Users"     },
-];
-
-function buildSidebar() {
-  const currentPage = window.location.pathname.split("/").pop();
-  document.getElementById("sidebarLinks").innerHTML = ADMIN_LINKS.map(l => `
-    <a href="${l.href}" ${l.href === currentPage ? 'class="active-link"' : ''}>
-      <i class="ti ${l.icon}" aria-hidden="true"></i>
-      <span class="nav-label">${l.label}</span>
-    </a>
-  `).join("");
-}
-
-function toggleSidebar() {
-  document.getElementById("sidebar").classList.toggle("active");
-}
-
-// ── Render users ──
-function renderUsers() {
-  const users    = JSON.parse(localStorage.getItem("users")) || [];
-  const tableBody = document.getElementById("userTableBody");
-  tableBody.innerHTML = "";
-
-  if (!users.length) {
-    tableBody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:#777;padding:20px;">No users found.</td></tr>`;
-    return;
-  }
-
-  users.forEach((user, index) => {
-    tableBody.innerHTML += `
-      <tr>
-        <td>${user.username}</td>
-        <td>${user.role}</td>
-        <td>
-          <button class="action-btn edit-btn"   onclick="editUser(${index})">Edit</button>
-          <button class="action-btn delete-btn" onclick="deleteUser(${index})">Delete</button>
-        </td>
-      </tr>`;
-  });
-}
-
-// ── Create user ──
-async function createUser(event) {
-  event.preventDefault();
-
-  const username    = document.getElementById("username").value.trim();
-  const password    = document.getElementById("password").value;
-  const confirmPass = document.getElementById("confirm_password").value;
-  const role        = document.getElementById("role").value;
-  const msg         = document.getElementById("msg");
-  const errorMsg    = document.getElementById("errorMsg");
-
-  if (password.length < 6) {
-    errorMsg.textContent = "Password must be at least 6 characters.";
-    return false;
-  }
-
-  if (password !== confirmPass) {
-    errorMsg.textContent = "Passwords do not match!";
-    return false;
-  }
-
-  errorMsg.textContent = "";
-
-  let users = JSON.parse(localStorage.getItem("users")) || [];
-
-  if (users.some(u => u.username?.toLowerCase() === username.toLowerCase())) {
-    msg.style.color = "red";
-    msg.textContent = "⚠️ Username already exists!";
-    return false;
-  }
-
-  const newUser = {
-    id:         crypto.randomUUID(),
-    username,
-    password,
-    role,
-    synced:     false,
-    updated_at: new Date().toISOString()
-  };
-
-  users.push(newUser);
-  localStorage.setItem("users", JSON.stringify(users));
-  renderUsers();
-
-  if (navigator.onLine) {
-    const { error } = await supabaseClient.from("users").upsert([newUser]);
-    if (error) console.error("Sync error:", error);
-  }
-
-  msg.style.color = "green";
-  msg.textContent = "✅ User created successfully!";
-  document.getElementById("createUserForm").reset();
-
-  return false;
-}
-
-// ── Edit user ──
-async function editUser(index) {
-  const users = JSON.parse(localStorage.getItem("users")) || [];
-  const user  = users[index];
-
-  const newUsername = prompt("Edit username:", user.username);
-  const newPassword = prompt("Edit password:", user.password);
-  const newRole     = prompt("Edit role (Admin/User):", user.role);
-
-  if (newUsername && newPassword && newRole) {
-    users[index].username   = newUsername;
-    users[index].password   = newPassword;
-    users[index].role       = newRole;
-    users[index].updated_at = new Date().toISOString();
-
-    localStorage.setItem("users", JSON.stringify(users));
-    renderUsers();
-
-    if (navigator.onLine) {
-      const { error } = await supabaseClient.from("users").upsert([users[index]]);
-      if (error) console.error("Sync error:", error);
-    }
-
-    alert("✅ User updated successfully!");
-  }
-}
-
-// ── Delete user ──
-async function deleteUser(index) {
-  if (!confirm("Delete this user?")) return;
-
-  let users       = JSON.parse(localStorage.getItem("users")) || [];
-  const deleted   = users[index];
-  users.splice(index, 1);
-  localStorage.setItem("users", JSON.stringify(users));
-  renderUsers();
-
-  if (navigator.onLine) {
-    const { error } = await supabaseClient.from("users").delete().eq("id", deleted.id);
-    if (error) console.error("Delete error:", error);
-  }
-}
-
-// ── Sync helpers ──
-async function syncAllUsersToSupabase() {
-  if (!navigator.onLine) return;
-  let users = JSON.parse(localStorage.getItem("users")) || [];
-  const unsynced = users.filter(u => !u.synced);
-  if (!unsynced.length) return;
-
-  const { error } = await supabaseClient.from("users").upsert(
-    unsynced.map(u => ({ id:u.id, username:u.username, password:u.password, role:u.role }))
-  );
-
-  if (error) { console.error(error); return; }
-
-  users = users.map(u => ({ ...u, synced: true }));
-  localStorage.setItem("users", JSON.stringify(users));
-  console.log("✅ Users synced to Supabase");
-}
-
-async function loadUsersFromSupabase() {
-  const { data, error } = await supabaseClient.from("users").select("*");
-  if (error) { console.error(error); return; }
-  if (data?.length) {
-    localStorage.setItem("users", JSON.stringify(data));
-    renderUsers();
-  }
-}
-
-// ── Real-time ──
-supabaseClient
-  .channel("users-live")
-  .on("postgres_changes", { event:"*", schema:"public", table:"users" }, async () => {
-    await loadUsersFromSupabase();
-    renderUsers();
-  })
-  .subscribe();
-
-// ── Init ──
-document.addEventListener("DOMContentLoaded", async () => {
-  buildSidebar();
-  renderUsers();
-  if (navigator.onLine) {
-    await loadUsersFromSupabase();
-    await syncAllUsersToSupabase();
-  }
-});
-
-window.addEventListener("online", async () => {
-  await syncAllUsersToSupabase();
-  await loadUsersFromSupabase();
-  renderUsers();
-});
-
-</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="./js/app.js"></script>
+<script src="./js/users.js"></script>
 </body>
 </html>

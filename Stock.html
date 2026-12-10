@@ -249,72 +249,43 @@
     }
     .sidebar.active ~ .main-content { margin-left: 220px; }
   </style>
+  <link rel="stylesheet" href="./css/inventra-extra.css">
 </head>
 <body>
 <!-- Toggle Button -->
 <button class="toggle-btn" onclick="toggleSidebar()" aria-label="Toggle menu">
   <i class="ti ti-menu-2"></i>
 </button>
-<!-- Sidebar -->
+<!-- Sidebar (links are built from the logged-in user's role) -->
 <div class="sidebar" id="sidebar">
   <div class="sidebar-logo">
     <i class="ti ti-package" aria-hidden="true"></i>
     <span class="sidebar-logo-text">Inventra</span>
   </div>
   <div class="sidebar-divider"></div>
-  <a href="admin_dashboard.html">
-    <i class="ti ti-home" aria-hidden="true"></i>
-    <span class="nav-label">Dashboard</span>
-  </a>
-  <a href="Stock.html">
-    <i class="ti ti-box" aria-hidden="true"></i>
-    <span class="nav-label">Stock</span>
-  </a>
-  <a href="Sell.html">
-    <i class="ti ti-shopping-cart" aria-hidden="true"></i>
-    <span class="nav-label">Sell</span>
-  </a>
-  <a href="debts.html">
-    <i class="ti ti-coin" aria-hidden="true"></i>
-    <span class="nav-label">Debts</span>
-  </a>
-  <a href="sales_report.html">
-    <i class="ti ti-chart-bar" aria-hidden="true"></i>
-    <span class="nav-label">Reports</span>
-  </a>
-  <a href="manage_user.html">
-    <i class="ti ti-users" aria-hidden="true"></i>
-    <span class="nav-label">Users</span>
-  </a>
-
+  <div id="sidebarLinks"></div>
   <div class="sidebar-spacer"></div>
-  <div class="sidebar-divider"></div> 
-  <a href="Home Stock.html" class="logout-link">
+  <div class="sidebar-divider"></div>
+  <a href="#" class="logout-link">
     <i class="ti ti-logout" aria-hidden="true"></i>
     <span class="nav-label">Logout</span>
   </a>
 </div>
-<!-- Main Content -->
+
 <div class="main-content">
   <h1>Stock Taking System</h1>
-  <!-- Backup / Restore -->
-  <div class="btn-container">
-    <button class="btn btn-add" onclick="backupProducts()">🧾 Backup Products</button>
-    <button class="btn btn-edit" onclick="document.getElementById('restoreFile').click()">🔁 Restore Products</button>
-    <input type="file" id="restoreFile" accept=".json" style="display:none" onchange="restoreProducts(event)">
-  </div>
-  <!-- Add Product Button -->
   <div class="btn-container">
     <button class="btn btn-add" onclick="toggleForm()">➕ Add Product</button>
+    <button class="btn btn-export" onclick="exportProducts()">🧾 Export to Excel (CSV)</button>
   </div>
-  <!-- Add Product Form -->
+  <p class="hint">Quantities change only through sales, <b>Receive</b> (goods delivered) or <b>Adjust</b> (stock take / damage), so every change is recorded.</p>
   <div id="formContainer" class="form-container hidden">
-    <input type="text"    id="productName"    placeholder="Product Name">
-    <input type="number"  id="buyingPrice"    placeholder="Buying Price">
-    <input type="number"  id="wholesalePrice" placeholder="Wholesale Price">
-    <input type="number"  id="retailPrice"    placeholder="Retail Price">
+    <input type="text"    id="productName"    placeholder="Product Name" maxlength="120">
+    <input type="number"  id="buyingPrice"    placeholder="Buying Price (per unit)" min="0" step="0.01">
+    <input type="number"  id="wholesalePrice" placeholder="Wholesale Price (optional)" min="0" step="0.01">
+    <input type="number"  id="retailPrice"    placeholder="Retail Price" min="0" step="0.01">
     <div class="weight-group">
-      <input type="number" id="weight" placeholder="Weight">
+      <input type="number" id="weight" placeholder="Weight / Size" min="0" step="any">
       <select id="weightUnit">
         <option value="">Select Unit</option>
         <option value="g">Grams (g)</option>
@@ -325,17 +296,17 @@
         <option value="packs">Packs</option>
       </select>
     </div>
-    <input type="text"   id="company"    placeholder="Company">
-    <input type="text"   id="category"   placeholder="Category">
-    <input type="text"   id="details"    placeholder="Details">
-    <input type="number" id="quantity"   placeholder="Quantity">
+    <input type="text"   id="company"    placeholder="Company" maxlength="120">
+    <input type="text"   id="category"   placeholder="Category" maxlength="120">
+    <input type="text"   id="details"    placeholder="Details" maxlength="300">
+    <input type="number" id="quantity"   placeholder="Opening Quantity" min="0" step="1">
     <input type="date"   id="expiryDate">
-    <button class="btn btn-add" onclick="addProduct()">Add Product</button>
+    <button class="btn btn-add" id="saveBtn" onclick="addProduct()">Add Product</button>
+    <button class="btn btn-delete" type="button" onclick="clearForm()">Cancel</button>
   </div>
-  <!-- Search + Sort -->
   <div class="top-bar">
     <div class="search-bar">
-      <input type="text" id="searchInput" placeholder="Search by product name..." onkeyup="filterProducts()">
+      <input type="text" id="searchInput" placeholder="Search by product, company or category..." oninput="filterProducts()">
     </div>
     <div class="sort-bar">
       <label for="sortOption"><strong>Sort by:</strong></label>
@@ -347,396 +318,22 @@
       </select>
     </div>
   </div>
-  <!-- Stock Table -->
   <table id="stockTable">
     <thead>
       <tr>
-        <th>Select</th>
-        <th>Product Name</th>
-        <th>Buying Price</th>
-        <th>Wholesale Price</th>
-        <th>Retail Price</th>
-        <th>Weight</th>
-        <th>Company</th>
-        <th>Category</th>
-        <th>Details</th>
-        <th>Quantity</th>
-        <th>Expiry Date</th>
-        <th>Actions</th>
+        <th>Select</th><th>Product Name</th><th>Buying Price</th><th>Wholesale Price</th><th>Retail Price</th>
+        <th>Weight</th><th>Company</th><th>Category</th><th>Details</th><th>Quantity</th><th>Expiry Date</th><th>Actions</th>
       </tr>
     </thead>
-    <tbody></tbody>
+    <tbody><tr><td colspan="12">Loading…</td></tr></tbody>
   </table>
   <div class="btn-container" style="margin-top:15px;">
     <button class="btn btn-add" onclick="proceedToSell()">Proceed to Sell</button>
   </div>
 </div>
-<!-- End .main-content -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-let products = [];
-let editingProductId = null;
-const supabaseUrl = "https://quhorqxtzhpuxeujgxfw.supabase.co";
-const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF1aG9ycXh0emhwdXhldWpneGZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwNTI2NzgsImV4cCI6MjA5NTYyODY3OH0._bldtcFHB59obsAsxC7ctKn-EqoQqKnwLTXowo2ppF8";
 
-window.supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
-// ── Render Table ──
-function renderTable(list = products) {
-  const tbody = document.querySelector("#stockTable tbody");
-  tbody.innerHTML = "";
-  list.forEach((prod, index) => {
-    tbody.innerHTML += `
-      <tr>
-        <td><input type="checkbox" class="sell-check" value="${index}"></td>
-        <td>${prod.productName}</td>
-        <td>${prod.buyingPrice}</td>
-        <td>${prod.wholesalePrice}</td>
-        <td>${prod.retailPrice}</td>
-        <td>${prod.weight} ${prod.weightUnit || ""}</td>
-        <td>${prod.company}</td>
-        <td>${prod.category}</td>
-        <td>${prod.details}</td>
-        <td>${prod.quantity}</td>
-        <td>${prod.expiryDate}</td>
-        <td>
-          <button class="btn btn-edit"   onclick="editProduct(${index})">Edit</button>
-          <button class="btn btn-delete" onclick="deleteProduct(${index})">Delete</button>
-        </td>
-      </tr>`;
-  });
-  localStorage.setItem("products", JSON.stringify(products));
-}
-// ── Proceed to Sell ──
-function proceedToSell() {
-  const selected = [];
-  document.querySelectorAll(".sell-check:checked").forEach(cb => {
-    selected.push(parseInt(cb.value));
-  });
-  if (selected.length === 0) {
-    alert("Select at least one product to sell!");
-    return;
-  }
-  localStorage.setItem("sellIndices", JSON.stringify(selected));
-  window.location.href = "Sell.html";
-}
-// ── Add Product ──
-// ── Add Product ──
-async function addProduct() {
-  const product = {
-    productName: document.getElementById("productName").value.trim(),
-    buyingPrice: document.getElementById("buyingPrice").value.trim(),
-    wholesalePrice: document.getElementById("wholesalePrice").value.trim(),
-    retailPrice: document.getElementById("retailPrice").value.trim(),
-    weight: document.getElementById("weight").value.trim(),
-    weightUnit: document.getElementById("weightUnit").value,
-    company: document.getElementById("company").value.trim(),
-    category: document.getElementById("category").value.trim(),
-    details: document.getElementById("details").value.trim(),
-    quantity: document.getElementById("quantity").value.trim(),
-    expiryDate: document.getElementById("expiryDate").value.trim()
-  };
-
-  // Validate required fields
- const missingFields = [];
-
-if (!product.productName) missingFields.push("Product Name");
-if (!product.buyingPrice) missingFields.push("Buying Price");
-if (!product.wholesalePrice) missingFields.push("Wholesale Price");
-if (!product.retailPrice) missingFields.push("Retail Price");
-if (!product.weight) missingFields.push("Weight");
-if (!product.weightUnit) missingFields.push("Weight Unit");
-if (!product.quantity) missingFields.push("Quantity");
-if (!product.expiryDate) missingFields.push("Expiry Date");
-
-if (missingFields.length > 0) {
-  alert("The following fields cannot be empty:\n\n" + missingFields.join("\n"));
-  return;
-}
-
-  if (editingProductId) {
-
-  product.id = editingProductId;
-
-  const index = products.findIndex(p => p.id === editingProductId);
-
-  if(index !== -1){
-    products[index] = product;
-  }
-
-  await updateProduct(product);
-
-  editingProductId = null;
-
-} else {
-
-  products.push(product);
-  await saveProduct(product);
-
-}
-
-renderTable();
-clearForm();
-
-if(navigator.onLine){
-  await loadProductsFromSupabase();
-}
-}
-// ── Clear Form ──
-function clearForm() {
-  document.querySelectorAll(".form-container input").forEach(i => i.value = "");
-  document.getElementById("weightUnit").value = "";
-}
-// ── Delete Product ──
-async function deleteProduct(index){
-
-const product = products[index];
-
-
-if(!confirm("Are you sure?")) return;
-
-
-
-if(product.id){
-
-const {error}=await window.supabaseClient
-.from("products")
-.delete()
-.eq("id",product.id);
-
-
-if(error){
-console.error(error);
-return;
-}
-
-}
-
-
-products.splice(index,1);
-
-
-localStorage.setItem(
-"products",
-JSON.stringify(products)
-);
-
-
-renderTable();
-
-}
-async function updateProduct(product){
-
-const {error}=await window.supabaseClient
-.from("products")
-.update(product)
-.eq("id",product.id);
-
-
-if(error){
-console.error("Update error:",error);
-return;
-}
-
-
-localStorage.setItem(
-"products",
-JSON.stringify(products)
-);
-
-}
-// ── Edit Product ──
-function editProduct(index){
-
-const prod = products[index];
-
-editingProductId = prod.id;
-
-
-document.getElementById("productName").value = prod.productName;
-document.getElementById("buyingPrice").value = prod.buyingPrice;
-document.getElementById("wholesalePrice").value = prod.wholesalePrice;
-document.getElementById("retailPrice").value = prod.retailPrice;
-document.getElementById("weight").value = prod.weight;
-document.getElementById("weightUnit").value = prod.weightUnit || "";
-document.getElementById("company").value = prod.company;
-document.getElementById("category").value = prod.category;
-document.getElementById("details").value = prod.details;
-document.getElementById("quantity").value = prod.quantity;
-document.getElementById("expiryDate").value = prod.expiryDate;
-
-
-document.getElementById("formContainer")
-.classList.remove("hidden");
-
-}
-// ── Filter ──
-function filterProducts() {
-  const query = document.getElementById("searchInput").value.toLowerCase();
-  const filtered = products.filter(p => p.productName.toLowerCase().includes(query));
-  renderTable(filtered);
-}
-// ── Sort ──
-function sortProducts() {
-  const sortType = document.getElementById("sortOption").value;
-  if (sortType === "alphabetical") {
-    products.sort((a, b) => a.productName.localeCompare(b.productName));
-  } else if (sortType === "quantity") {
-    products.sort((a, b) => a.quantity - b.quantity);
-  } else if (sortType === "expiry") {
-    products.sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
-  }
-  renderTable();
-}
-// ── Backup ──
-function backupProducts() {
-  if (!products.length) return alert("No products to back up.");
-  const blob = new Blob([JSON.stringify(products)], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `products_backup_${new Date().toISOString().split("T")[0]}.json`;
-  a.click();
-}
-// ── Restore ──
-function restoreProducts(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    try {
-      const restored = JSON.parse(e.target.result);
-      if (Array.isArray(restored)) {
-        products = restored;
-        localStorage.setItem("products", JSON.stringify(products));
-        renderTable();
-        alert("✅ Products restored successfully!");
-      } else {
-        alert("❌ Invalid file format.");
-      }
-    } catch {
-      alert("❌ Error reading file.");
-    }
-  };
-  reader.readAsText(file);
-}
-// ── Toggle Form ──
-function toggleForm() {
-  document.getElementById("formContainer").classList.toggle("hidden");
-}
-// ── Toggle Sidebar ──
-function toggleSidebar() {
-  document.getElementById("sidebar").classList.toggle("active");
-}
-// ── Supabase Sync ──
-async function saveProduct(product){
-
-  const {data,error} = await window.supabaseClient
-    .from("products")
-    .insert(product)
-    .select()
-    .single();
-
-
-  if(error){
-
-    console.error(error);
-
-    if(error.code === "23505"){
-      alert("Product already exists");
-    }
-
-    return;
-  }
-
-
-  // replace local temporary product with Supabase product including id
-
-  const index = products.findIndex(
-    p => p.productName === product.productName
-  );
-
-  if(index !== -1){
-    products[index] = data;
-    localStorage.setItem(
-      "products",
-      JSON.stringify(products)
-    );
-  }
-
-}
-async function syncPendingProducts() {
-  const pending = JSON.parse(localStorage.getItem("pendingProducts")) || [];
-  if (!pending.length) return;
-
-  const stillPending = [];
-
-  for (const product of pending) {
-    const { error } = await window.supabaseClient
-      .from("products")
-      .insert(product);
-
-    if (error) {
-      console.error("Sync error:", error);
-
-      // Keep only failed products
-      stillPending.push(product);
-      continue;
-    }
-  }
-
-  localStorage.setItem(
-    "pendingProducts",
-    JSON.stringify(stillPending)
-  );
-
-  console.log(
-    `Synced ${pending.length - stillPending.length} products.`
-  );
-}
-function loadProductsFromLocalStorage() {
-  const saved = localStorage.getItem("products");
-  products = saved ? JSON.parse(saved) : [];
-  renderTable();
-}
-async function loadProductsFromSupabase() {
-  const { data, error } = await window.supabaseClient.from("products").select("*");
-  if (error) {
-    console.error("Error loading products:", error);
-    loadProductsFromLocalStorage();
-    return;
-  }
-  products = data || [];
-  localStorage.setItem("products", JSON.stringify(products));
-  renderTable();
-}
-function startRealtime() {
-  if (window.realtimeChannel) return;
-  if (!navigator.onLine) return;
-  window.realtimeChannel = window.supabaseClient
-    .channel("products-changes")
-    .on("postgres_changes", { event: "*", schema: "public", table: "products" },
-      () => loadProductsFromSupabase()
-    )
-    .subscribe();
-}
-// ── Highlight active nav link ──
-document.querySelectorAll(".sidebar a").forEach(link => {
-  if (link.href === window.location.href) link.classList.add("active-link");
-});
-// ── Init ──
-document.addEventListener("DOMContentLoaded", async () => {
-  if (navigator.onLine) {
-    await syncPendingProducts();
-    await loadProductsFromSupabase();
-    startRealtime();
-  } else {
-    loadProductsFromLocalStorage();
-  }
-});
-window.addEventListener("online", async () => {
-  await syncPendingProducts();
-  await loadProductsFromSupabase();
-  startRealtime();
-});
-</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="./js/app.js"></script>
+<script src="./js/stock.js"></script>
 </body>
 </html>

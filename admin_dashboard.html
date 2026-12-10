@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Inventra">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
-
+<script src="./modal.js"></script>
 <script>
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
@@ -232,8 +232,8 @@
     }
 
   </style>
+  <link rel="stylesheet" href="./css/inventra-extra.css">
 </head>
-
 <body>
 
   <!-- Top Bar -->
@@ -291,9 +291,21 @@
       <p>Process sales and generate receipts quickly.</p>
     </div>
 
+    <div class="card users super-only hidden">
+      <div class="icon">🛡</div>
+      <a href="manage_user.html#activity">Activity Log</a>
+      <p>Super admin: see who did what, and when.</p>
+    </div>
+
+    <div class="card report">
+      <div class="icon">🔑</div>
+      <a href="#" data-change-password>Change My Password</a>
+      <p>Update the password for your own account.</p>
+    </div>
+
     <div class="card logout-card">
       <div class="icon">🚪</div>
-      <a href="index.html">Logout</a>
+      <a href="#" data-logout>Logout</a>
       <p>Exit the system safely and securely.</p>
     </div>
 
@@ -304,198 +316,11 @@
   <div class="footer">
     © 2026 Inventra Stock Management System
   </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
 
-    const user = JSON.parse(localStorage.getItem('loggedInUser'));
+  
 
-    if (!user || user.role !== 'Admin') {
-      alert("Unauthorized access! Redirecting to login...");
-      window.location.href = "Home Stock.html";
-    }
-
-    // Show Admin Name
-    if(user){
-      document.querySelector('.welcome-box').innerHTML =
-        `👋 Welcome, ${user.username || "Admin"}`;
-    }
-
-    // Logout Function
-
-    document.getElementById('logoutBtn').addEventListener('click', () => {
-
-      localStorage.removeItem('loggedInUser');
-
-      alert("You have been logged out.");
-
-      window.location.href = "index.html";
-
-    });
-
-    // =====================================
-// SUPABASE AUTO SYNC
-// =====================================
-
-const supabaseUrl =
-  "https://quhorqxtzhpuxeujgxfw.supabase.co";
-
-  const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF1aG9ycXh0emhwdXhldWpneGZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwNTI2NzgsImV4cCI6MjA5NTYyODY3OH0._bldtcFHB59obsAsxC7ctKn-EqoQqKnwLTXowo2ppF8";
-
-
-const supabaseClient =
-  supabase.createClient(
-    supabaseUrl,
-    supabaseKey
-  );
-
-async function syncLocalStorageToSupabase() {
-
-  try {
-
-    // ------------------------
-    // PRODUCTS
-    // ------------------------
-    const products =
-      JSON.parse(
-        localStorage.getItem("products")
-      ) || [];
-
-    if(products.length){
-
-      const { error: productError } =
-        await supabaseClient
-          .from("products")
-          .insert(products);
-
-      if(productError){
-
-        console.error(
-          "Products Sync Error:",
-          productError
-        );
-
-      } else {
-
-        console.log(
-          "✅ Products synced"
-        );
-
-      }
-    }
-
-    // ------------------------
-    // SALES
-    // ------------------------
-    const sales =
-      JSON.parse(
-        localStorage.getItem("allSales")
-      ) || [];
-
-    if(sales.length){
-
-      const uniqueSales = [];
-      const seen = new Set();
-
-      sales.forEach(sale => {
-
-        const key =
-          `${sale.receiptNo}_${sale.product}_${sale.date}`;
-
-        if(!seen.has(key)){
-
-          seen.add(key);
-          uniqueSales.push(sale);
-
-        }
-
-      });
-
-      const { error: salesError } =
-        await supabaseClient
-          .from("sales")
-          .insert(uniqueSales);
-
-      if(salesError){
-
-        console.error(
-          "Sales Sync Error:",
-          salesError
-        );
-
-      } else {
-
-        console.log(
-          "✅ Sales synced"
-        );
-
-      }
-    }
-
-    // ------------------------
-    // USERS
-    // ------------------------
-    const users =
-      JSON.parse(
-        localStorage.getItem("users")
-      ) || [];
-
-    if(users.length){
-
-      const { error: userError } =
-        await supabaseClient
-          .from("users")
-          .insert(users);
-
-      if(userError){
-
-        console.error(
-          "Users Sync Error:",
-          userError
-        );
-
-      } else {
-
-        console.log(
-          "✅ Users synced"
-        );
-
-      }
-    }
-
-    console.log(
-      "✅ Full localStorage sync complete"
-    );
-
-  } catch(err){
-
-    console.error(
-      "Sync Failed:",
-      err
-    );
-
-  }
-}
-
-// Sync when dashboard loads
-document.addEventListener(
-  "DOMContentLoaded",
-  () => {
-
-    if(navigator.onLine){
-
-      syncLocalStorageToSupabase();
-
-    }
-
-  }
-);
-
-// Sync when internet returns
-window.addEventListener(
-  "online",
-  syncLocalStorageToSupabase
-);
-  </script>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="./js/app.js"></script>
+<script src="./js/dashboard.js"></script>
 </body>
 </html>
