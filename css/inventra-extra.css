@@ -1,0 +1,34 @@
+/* Extra styles for the secure/corrected Inventra pages */
+.hidden { display: none !important; }
+.low-tag { background:#fee2e2; color:#b91c1c; border-radius:6px; padding:1px 6px; font-size:11px; font-weight:700; }
+tr.low-row td { background:#fff7ed; }
+td.expired  { color:#b91c1c; font-weight:700; }
+td.expiring { color:#b45309; font-weight:700; }
+td.actions { white-space:nowrap; }
+td.actions .btn, td.actions button { margin:2px; padding:6px 10px; font-size:12px; }
+.btn-adjust { background:#7c3aed; color:#fff; border:none; border-radius:8px; cursor:pointer; }
+.btn-void { background:#dc2626; color:#fff; border:none; border-radius:8px; cursor:pointer; }
+.btn-print-small { background:#475569; color:#fff; border:none; border-radius:8px; cursor:pointer; }
+.btn-export { background:#0f766e; color:#fff; }
+.chip { display:inline-block; background:#e0f2fe; color:#075985; border-radius:999px; padding:4px 10px; margin:4px 6px 0 0; font-size:13px; font-weight:600; }
+.status-void { color:#64748b; font-weight:700; }
+tr.voided td { color:#94a3b8; text-decoration:line-through; }
+tr.voided td.actions, tr.voided td.status-void { text-decoration:none; }
+.line-error { color:#b91c1c; font-weight:600; font-size:13px; min-height:0; margin:4px 0; }
+.form-errors { color:#b91c1c; font-weight:600; white-space:pre-line; margin-top:8px; }
+.empty, .no-data { color:#64748b; text-align:center; padding:14px; }
+.search-item.out { color:#94a3b8; cursor:not-allowed; }
+.badge-ok  { background:#dcfce7; color:#166534; border-radius:999px; padding:2px 10px; font-size:12px; font-weight:700; }
+.badge-off { background:#f1f5f9; color:#64748b; border-radius:999px; padding:2px 10px; font-size:12px; font-weight:700; }
+tr.inactive td { color:#94a3b8; }
+.btn-link { background:none; border:none; color:#2563eb; font-weight:700; cursor:pointer; }
+tr.receipt-row td { background:#f8fafc; font-size:13px; }
+.btn-pay.small { padding:5px 10px; font-size:12px; }
+.period-btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.period-btns button { padding:7px 12px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; cursor:pointer; font-weight:600; }
+.date-range { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.summary-line { display:flex; justify-content:space-between; max-width:360px; }
+.hint { color:#64748b; font-size:13px; }
+.audit-table { width:100%; border-collapse:collapse; font-size:13px; }
+.audit-table th, .audit-table td { border-bottom:1px solid #e2e8f0; padding:6px 8px; text-align:left; vertical-align:top; }
+.card.super-only { border:2px dashed #7c3aed; }
