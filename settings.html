@@ -1,324 +1,94 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="preconnect" href="https://quhorqxtzhpuxeujgxfw.supabase.co" crossorigin>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-
-  <!-- ═══════════════════════════════════════════
-     PASTE THIS BLOCK INTO <head> OF EVERY PAGE
-     ═══════════════════════════════════════════ -->
-
-<link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#0f172a">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Inventra">
-<link rel="apple-touch-icon" href="./icons/icon-192.png">
-<script src="./modal.js"></script>
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js")
-        .then(r => console.log("✅ SW registered:", r.scope))
-        .catch(e => console.error("❌ SW failed:", e));
-    });
-  }
-
-  window.addEventListener("beforeinstallprompt", e => {
-    e.preventDefault();
-    window._installPrompt = e;
-    document.querySelectorAll(".pwa-install-btn").forEach(btn => {
-      btn.style.display = "flex";
-    });
-  });
-
-  window.addEventListener("appinstalled", () => {
-    window._installPrompt = null;
-    document.querySelectorAll(".pwa-install-btn").forEach(btn => {
-      btn.style.display = "none";
-    });
-  });
-</script>
-
-<!-- ═══════════════════════════════════════════
-     END OF HEAD SNIPPET
-     ═══════════════════════════════════════════ -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.57.0/dist/tabler-icons.min.css">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Settings – Inventra</title>
- 
-
-  <style>
-    * { margin:0; padding:0; box-sizing:border-box; }
-
-    body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: linear-gradient(135deg, #eef2ff, #dbeafe);
-      min-height: 100vh;
-      color: #333;
+  <link rel="preconnect" href="https://quhorqxtzhpuxeujgxfw.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#1B2A41">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Inventra">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.57.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="./css/app.css">
+  <script>try { if (localStorage.getItem("inv_sb_collapsed") === "1") document.documentElement.classList.add("sb-collapsed"); } catch (_) {}</script>
+  <script src="./modal.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
     }
-
-    /* ── Sidebar ── */
-    .sidebar {
-      position: fixed;
-      top: 0; left: 0;
-      height: 100vh;
-      width: 64px;
-      background: #0f172a;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 12px 0;
-      gap: 4px;
-      z-index: 1000;
-      transition: width 0.25s ease;
-      overflow: hidden;
-    }
-
-    .sidebar.active {
-      width: 220px;
-      align-items: flex-start;
-      padding: 16px 12px;
-    }
-
-    .sidebar-logo {
-      width: 36px; height: 36px;
-      border-radius: 8px; background: #1e293b;
-      display: flex; align-items: center; justify-content: center;
-      margin-bottom: 8px; flex-shrink: 0;
-    }
-
-    .sidebar.active .sidebar-logo {
-      width: 100%; height: auto;
-      background: transparent; border-radius: 0;
-      flex-direction: row; gap: 10px;
-      padding: 8px 4px; margin-bottom: 4px;
-    }
-
-    .sidebar-logo i { font-size: 20px; color: #60a5fa; }
-
-    .sidebar-logo-text {
-      display: none; font-size: 15px; font-weight: 500;
-      color: #f1f5f9; white-space: nowrap;
-    }
-
-    .sidebar.active .sidebar-logo-text { display: block; }
-
-    .sidebar-divider {
-      width: 36px; height: 0.5px;
-      background: #1e293b;
-      margin: 4px 0 8px; flex-shrink: 0;
-    }
-
-    .sidebar.active .sidebar-divider {
-      width: calc(100% - 8px);
-      margin: 4px 4px 8px;
-    }
-
-    .sidebar a {
-      width: 36px; height: 36px;
-      border-radius: 8px;
-      display: flex; align-items: center; justify-content: center;
-      text-decoration: none; color: #94a3b8;
-      flex-shrink: 0;
-      transition: background 0.15s ease, color 0.15s ease;
-      gap: 10px;
-    }
-
-    .sidebar.active a {
-      width: 100%; height: auto;
-      padding: 10px 12px;
-      justify-content: flex-start;
-    }
-
-    .sidebar a i { font-size: 18px; flex-shrink: 0; }
-    .sidebar.active a i { font-size: 17px; }
-
-    .sidebar a .nav-label { display: none; font-size: 14px; white-space: nowrap; }
-    .sidebar.active a .nav-label { display: block; }
-
-    .sidebar a:hover { background: #1e293b; color: #e2e8f0; }
-    .sidebar a.active-link { background: #1e3a5f; color: #60a5fa; }
-    .sidebar a.logout-link { color: #f87171; margin-top: auto; }
-    .sidebar a.logout-link:hover { background: #2d1a1a; }
-
-    .sidebar-spacer { flex: 1; }
-
-    .toggle-btn {
-      position: fixed; top: 14px; left: 14px;
-      background: transparent; color: #60a5fa;
-      border: none; padding: 8px;
-      cursor: pointer; border-radius: 6px;
-      font-size: 20px; z-index: 1002;
-      transition: background 0.15s;
-    }
-
-    .toggle-btn:hover { background: #1e293b; }
-
-    /* ── Main content ── */
-    .main-content {
-      margin-left: 64px;
-      padding: 30px 15px;
-      transition: margin-left 0.25s ease;
-    }
-
-    .sidebar.active ~ .main-content { margin-left: 220px; }
-
-    /* ── Page styles ── */
-    .container, .user-list {
-      background: #fff;
-      border-radius: 20px;
-      padding: 30px;
-      box-shadow: 0 8px 25px rgba(0,0,0,0.08);
-      margin: auto;
-      margin-bottom: 25px;
-    }
-
-    .container  { max-width: 450px; }
-    .user-list  { max-width: 900px; }
-
-    h2 {
-      text-align: center;
-      margin-bottom: 25px;
-      color: #1e3a8a;
-      font-size: 28px;
-    }
-
-    .form-group { margin-bottom: 20px; }
-
-    label {
-      display: block;
-      margin-bottom: 8px;
-      font-weight: 600;
-      color: #374151;
-    }
-
-    input, select {
-      width: 100%;
-      padding: 14px;
-      border: 1px solid #d1d5db;
-      border-radius: 12px;
-      font-size: 15px;
-      transition: 0.3s;
-      background: #f9fafb;
-    }
-
-    input:focus, select:focus {
-      border-color: #2563eb;
-      outline: none;
-      background: #fff;
-      box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
-    }
-
-    .btn {
-      width: 100%;
-      padding: 14px;
-      border: none;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      color: #fff;
-      font-size: 16px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.3s;
-    }
-
-    .btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 15px rgba(37,99,235,0.3);
-    }
-
-    .msg { margin-bottom: 20px; text-align: center; font-weight: bold; font-size: 15px; }
-
-    .error { color: #dc2626; font-size: 14px; margin-top: 5px; display: block; }
-
-    table { width: 100%; border-collapse: collapse; overflow: hidden; border-radius: 12px; }
-
-    th {
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      color: #fff; padding: 15px;
-      text-align: left; font-size: 15px;
-    }
-
-    td { padding: 14px; border-bottom: 1px solid #e5e7eb; background: #fff; }
-    tr:hover td { background: #f8fafc; }
-
-    .action-btn {
-      border: none; padding: 8px 14px;
-      border-radius: 8px; color: #fff;
-      font-size: 14px; cursor: pointer;
-      margin-right: 5px; transition: 0.3s;
-    }
-
-    .edit-btn   { background: #16a34a; }
-    .edit-btn:hover   { background: #15803d; }
-    .delete-btn { background: #dc2626; }
-    .delete-btn:hover { background: #b91c1c; }
-
-    @media(max-width:768px){
-      .container, .user-list { padding: 20px; }
-      h2 { font-size: 22px; }
-      table { font-size: 14px; }
-      th, td { padding: 10px; }
-    }
-  </style>
-  <link rel="stylesheet" href="./css/inventra-extra.css">
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault(); window._installPrompt = e;
+      document.querySelectorAll(".pwa-install-btn").forEach(b => b.style.display = "flex");
+    });
+    window.addEventListener("appinstalled", () => {
+      window._installPrompt = null;
+      document.querySelectorAll(".pwa-install-btn").forEach(b => b.style.display = "none");
+    });
+  </script>
 </head>
-<body>
-<button class="toggle-btn" onclick="toggleSidebar()" aria-label="Toggle menu"><i class="ti ti-menu-2"></i></button>
-<div class="sidebar" id="sidebar">
-  <div class="sidebar-logo">
-    <i class="ti ti-package" aria-hidden="true"></i>
-    <span class="sidebar-logo-text">Inventra</span>
+<body class="has-sidebar">
+<header class="mobile-bar">
+  <button type="button" onclick="toggleSidebar()" aria-label="Open menu"><i class="ti ti-menu-2"></i></button>
+  <span class="mb-title sidebar-logo-text">Inventra</span>
+</header>
+<aside class="sidebar" id="sidebar" aria-label="Main menu">
+  <div class="sb-brand">
+    <span class="sb-mark" aria-hidden="true">I</span>
+    <div class="sb-brand-text"><div class="sidebar-logo-text">Inventra</div><div class="sb-sub" id="sbSub"></div></div>
+    <button type="button" class="sb-collapse" onclick="collapseSidebar()" aria-label="Collapse menu" title="Collapse menu (Ctrl+B)"><i class="ti ti-layout-sidebar-left-collapse" aria-hidden="true"></i></button>
   </div>
-  <div class="sidebar-divider"></div>
   <div id="sidebarContext"></div>
-  <div id="sidebarLinks"></div>
+  <nav id="sidebarLinks"></nav>
   <div class="sidebar-spacer"></div>
-  <div class="sidebar-divider"></div>
-  <a href="#" class="logout-link"><i class="ti ti-logout" aria-hidden="true"></i><span class="nav-label">Logout</span></a>
-</div>
+  <div class="sb-user" id="sbUser"></div>
+  <a href="#" class="logout-link" title="Log out"><i class="ti ti-logout" aria-hidden="true"></i><span class="nav-label">Log out</span></a>
+</aside>
+<div class="sb-backdrop" onclick="toggleSidebar()"></div>
+<main class="main-content">
+  <div class="page-head">
+    <div><h1>Settings</h1><p class="sub"><span id="statusNote"></span></p></div>
+    <div class="page-actions"><a class="btn btn-ghost" href="#bizSection">Business</a><a class="btn btn-ghost" href="#branchSection">Branches</a><a class="btn btn-ghost" href="#mpesaSection">M-Pesa</a></div>
+  </div>
 
-<div class="main-content">
-  <div class="container wide-container">
-    <h2>⚙ Business Settings</h2>
-    <p class="hint" id="statusNote"></p>
+  <div class="panel" id="bizSection">
+    <div class="panel-head"><h2>Business details</h2><span class="hint">Shown on every receipt.</span></div>
     <form id="bizForm" class="settings-grid">
-      <div class="form-group"><label>Business name</label><input id="bizName" required></div>
-      <div class="form-group"><label>Type of business</label><select id="bizType"></select></div>
-      <div class="form-group"><label>Phone</label><input id="bizPhone"></div>
-      <div class="form-group"><label>Email</label><input id="bizEmail" type="email"></div>
-      <div class="form-group"><label>Address (on receipts)</label><input id="bizAddress"></div>
-      <div class="form-group"><label>KRA PIN (on receipts)</label><input id="bizPin" style="text-transform:uppercase"></div>
-      <div class="form-group full"><label>Receipt footer message</label><input id="bizFooter" maxlength="200"></div>
-      <div class="form-group"><label><input type="checkbox" id="bizVat"> Registered for VAT (prices include VAT)</label></div>
-      <div class="form-group" id="vatRateRow"><label>Standard VAT rate (%)</label><input id="bizVatRate" type="number" min="0" max="99" step="0.01"></div>
-      <div class="form-group full"><button type="submit" class="btn">Save Settings</button></div>
+      <div class="field"><label for="bizName">Business name</label><input id="bizName" required></div>
+      <div class="field"><label for="bizType">Type of business</label><select id="bizType"></select></div>
+      <div class="field"><label for="bizPhone">Phone</label><input id="bizPhone"></div>
+      <div class="field"><label for="bizEmail">Email</label><input id="bizEmail" type="email"></div>
+      <div class="field"><label for="bizAddress">Address</label><input id="bizAddress"></div>
+      <div class="field"><label for="bizPin">KRA PIN</label><input id="bizPin" style="text-transform:uppercase"></div>
+      <div class="field full"><label for="bizFooter">Message at the bottom of receipts</label><input id="bizFooter" maxlength="200"></div>
+      <div class="field check-row"><label><input type="checkbox" id="bizVat"> Registered for VAT (prices include VAT)</label></div>
+      <div class="field" id="vatRateRow"><label for="bizVatRate">Standard VAT rate (%)</label><input id="bizVatRate" type="number" min="0" max="99" step="0.01"></div>
+      <div class="full"><button type="submit" class="btn btn-primary"><i class="ti ti-device-floppy"></i>Save business details</button></div>
     </form>
   </div>
-  <div class="container wide-container" id="mpesaSection">
-    <h2>📲 M-Pesa</h2>
-    <p class="hint">Use <b>one Paybill/Till for all branches</b>, or give any branch <b>its own</b> Paybill/Till — a branch without its own
-      account uses the "All branches" one. Get each account's consumer key, consumer secret and passkey from the Safaricom Daraja portal
-      (developer.safaricom.co.ke). Test with <b>Sandbox</b> first, then switch to <b>Production</b>.</p>
-    <table class="audit-table"><thead><tr><th>Used by</th><th>Pay to</th><th>Mode</th><th>Prompts</th><th>Direct payments</th><th></th></tr></thead>
-      <tbody id="mpBody"><tr><td colspan="6">Loading…</td></tr></tbody></table>
-    <button type="button" class="btn" id="mpAdd" style="margin-top:12px">+ Add M-Pesa account</button>
-    <p style="margin-top:14px"><label><input type="checkbox" id="mpRequire"> Only accept M-Pesa payments received from Safaricom
-      (refuse codes typed by hand)</label></p>
-    <p class="hint"><b>Direct payments</b>: when a customer pays the Till/Paybill from their phone without a prompt, the payment shows up on the
-      till by itself with the customer's name and amount. Turn it on once per account with "Turn on direct payments".</p>
-    <p id="mpState" class="hint"></p>
+  <div class="panel" id="branchSection">
+    <div class="panel-head"><h2>Branches</h2>
+      <button class="btn btn-secondary" id="addBranchBtn" onclick="addBranch()"><i class="ti ti-plus"></i>Add branch</button></div>
+    <div class="table-wrap"><table class="audit-table"><thead><tr><th>Branch</th><th>Location</th><th>Phone</th><th>Status</th><th></th></tr></thead><tbody id="branchBody"></tbody></table></div>
+    <p class="hint" style="margin-top:10px">Each branch has its own stock. Cashiers work at one branch; owners and managers switch branch from the menu.</p>
   </div>
-  <div class="user-list">
-    <h2>🏬 Branches</h2>
-    <table class="audit-table"><thead><tr><th>Branch</th><th>Location</th><th>Phone</th><th>Status</th><th></th></tr></thead><tbody id="branchBody"></tbody></table>
-    <button class="btn" id="addBranchBtn" onclick="addBranch()" style="margin-top:12px">+ Add Branch</button>
-    <p class="hint">Each branch has its own stock. Cashiers work at one branch; managers switch branch from the menu.</p>
+  <div class="panel" id="mpesaSection">
+    <div class="panel-head"><h2>M-Pesa</h2>
+      <button type="button" class="btn btn-secondary" id="mpAdd"><i class="ti ti-plus"></i>Add M-Pesa account</button></div>
+    <p class="hint" style="margin-bottom:12px">Use one Paybill or Till for all branches, or give a branch its own. A branch without its own account uses the "All branches" one.
+      Get the consumer key, consumer secret and passkey from the Safaricom Daraja portal. Test with Sandbox first, then switch to Production.</p>
+    <div class="table-wrap"><table class="audit-table"><thead><tr><th>Used by</th><th>Pay to</th><th>Mode</th><th>Prompts</th><th>Direct payments</th><th></th></tr></thead>
+      <tbody id="mpBody"><tr><td colspan="6" class="no-data">Loading…</td></tr></tbody></table></div>
+    <p class="check-row" style="margin-top:14px"><label><input type="checkbox" id="mpRequire"> Only accept M-Pesa payments received from Safaricom (refuse codes typed by hand)</label></p>
+    <p class="hint" style="margin-top:6px">Direct payments: when a customer pays the Till or Paybill from their phone without a prompt, the payment appears on the till with their name and amount. Turn it on once per account.</p>
+    <p id="mpState" class="hint" style="margin-top:6px"></p>
   </div>
-</div>
+
+</main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="./js/app.js"></script>

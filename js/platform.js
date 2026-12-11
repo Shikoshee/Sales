@@ -52,6 +52,7 @@
 
   (async () => {
     await Inv.requireAuth(["super_admin"], { platform: true });
+    Inv.live(["platform", "settings", "staff"], () => { load(); loadAudit(); });
     if (Inv.business) {   // came here while inside a business → leave support mode
       await rpc("platform_open_business", { p_business: null }); location.reload(); return;
     }

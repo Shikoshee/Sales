@@ -1,360 +1,71 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Debts – Inventra</title>
   <link rel="preconnect" href="https://quhorqxtzhpuxeujgxfw.supabase.co" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-
-  <!-- ═══════════════════════════════════════════
-     PASTE THIS BLOCK INTO <head> OF EVERY PAGE
-     ═══════════════════════════════════════════ -->
-
-<link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#0f172a">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Inventra">
-<link rel="apple-touch-icon" href="./icons/icon-192.png">
-<script src="./modal.js"></script>
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js")
-        .then(r => console.log("✅ SW registered:", r.scope))
-        .catch(e => console.error("❌ SW failed:", e));
-    });
-  }
-
-  window.addEventListener("beforeinstallprompt", e => {
-    e.preventDefault();
-    window._installPrompt = e;
-    document.querySelectorAll(".pwa-install-btn").forEach(btn => {
-      btn.style.display = "flex";
-    });
-  });
-
-  window.addEventListener("appinstalled", () => {
-    window._installPrompt = null;
-    document.querySelectorAll(".pwa-install-btn").forEach(btn => {
-      btn.style.display = "none";
-    });
-  });
-</script>
-
-<!-- ═══════════════════════════════════════════
-     END OF HEAD SNIPPET
-     ═══════════════════════════════════════════ -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#1B2A41">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Inventra">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.57.0/dist/tabler-icons.min.css">
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Debts Report</title>
- 
-
-  <style>
-    * { margin:0; padding:0; box-sizing:border-box; }
-
-    :root {
-      --primary:#dc3545;
-      --primary-dark:#b02a37;
-      --secondary:#0d6efd;
-      --success:#198754;
-      --success-dark:#157347;
-      --danger:#dc3545;
-      --bg:#f4f6f9;
-      --card:#ffffff;
-      --text:#1f2937;
-      --muted:#6b7280;
-      --border:#e5e7eb;
-      --shadow:0 10px 25px rgba(0,0,0,0.08);
-      --radius:14px;
+  <link rel="stylesheet" href="./css/app.css">
+  <script>try { if (localStorage.getItem("inv_sb_collapsed") === "1") document.documentElement.classList.add("sb-collapsed"); } catch (_) {}</script>
+  <script src="./modal.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
     }
-
-    body {
-      font-family:"Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-      background:var(--bg);
-      color:var(--text);
-    }
-
-    /* ── Sidebar ── */
-    .sidebar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      height: 100vh;
-      width: 64px;
-      background: #0f172a;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 12px 0;
-      gap: 4px;
-      z-index: 1000;
-      transition: width 0.25s ease;
-      overflow: hidden;
-    }
-
-    .sidebar.active {
-      width: 220px;
-      align-items: flex-start;
-      padding: 16px 12px;
-    }
-
-    .sidebar-logo {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
-      background: #1e293b;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 8px;
-      flex-shrink: 0;
-    }
-
-    .sidebar.active .sidebar-logo {
-      width: 100%;
-      height: auto;
-      background: transparent;
-      border-radius: 0;
-      flex-direction: row;
-      gap: 10px;
-      padding: 8px 4px;
-      margin-bottom: 4px;
-    }
-
-    .sidebar-logo i { font-size: 20px; color: #60a5fa; }
-
-    .sidebar-logo-text {
-      display: none;
-      font-size: 15px;
-      font-weight: 500;
-      color: #f1f5f9;
-      white-space: nowrap;
-    }
-
-    .sidebar.active .sidebar-logo-text { display: block; }
-
-    .sidebar-divider {
-      width: 36px;
-      height: 0.5px;
-      background: #1e293b;
-      margin: 4px 0 8px;
-      flex-shrink: 0;
-    }
-
-    .sidebar.active .sidebar-divider {
-      width: calc(100% - 8px);
-      margin: 4px 4px 8px;
-    }
-
-    .sidebar a {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-decoration: none;
-      color: #94a3b8;
-      flex-shrink: 0;
-      transition: background 0.15s ease, color 0.15s ease;
-      gap: 10px;
-    }
-
-    .sidebar.active a {
-      width: 100%;
-      height: auto;
-      padding: 10px 12px;
-      justify-content: flex-start;
-    }
-
-    .sidebar a i { font-size: 18px; flex-shrink: 0; }
-    .sidebar.active a i { font-size: 17px; }
-
-    .sidebar a .nav-label {
-      display: none;
-      font-size: 14px;
-      white-space: nowrap;
-    }
-
-    .sidebar.active a .nav-label { display: block; }
-
-    .sidebar a:hover { background: #1e293b; color: #e2e8f0; }
-    .sidebar a.active-link { background: #1e3a5f; color: #60a5fa; }
-
-    .sidebar a.logout-link { color: #f87171; margin-top: auto; }
-    .sidebar a.logout-link:hover { background: #2d1a1a; }
-
-    .sidebar-spacer { flex: 1; }
-
-    .toggle-btn {
-      position: fixed;
-      top: 14px;
-      left: 14px;
-      background: transparent;
-      color: #60a5fa;
-      border: none;
-      padding: 8px;
-      cursor: pointer;
-      border-radius: 6px;
-      font-size: 20px;
-      z-index: 1002;
-      transition: background 0.15s;
-    }
-
-    .toggle-btn:hover { background: #1e293b; }
-
-    /* ── Main content ── */
-    .main-content {
-      margin-left: 64px;
-      padding: 20px;
-      transition: margin-left 0.25s ease;
-    }
-
-    .sidebar.active ~ .main-content { margin-left: 220px; }
-
-    /* ── Page styles ── */
-    .container { max-width:1400px; margin:auto; }
-
-    .topbar {
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      flex-wrap:wrap;
-      gap:15px;
-      margin-bottom:25px;
-    }
-
-    .title-area h1 { font-size:2rem; color:var(--primary); margin-bottom:5px; }
-    .title-area p  { color:var(--muted); font-size:.95rem; }
-
-    .top-actions { display:flex; gap:10px; flex-wrap:wrap; }
-
-    .btn {
-      border:none;
-      cursor:pointer;
-      padding:12px 18px;
-      border-radius:10px;
-      text-decoration:none;
-      font-weight:600;
-      transition:.25s ease;
-      display:inline-flex;
-      align-items:center;
-      gap:8px;
-    }
-
-    .btn-reset { background:var(--danger); color:#fff; }
-    .btn-reset:hover { background:var(--primary-dark); transform:translateY(-2px); }
-
-    .btn-back { background:#111827; color:#fff; }
-    .btn-back:hover { background:#000; transform:translateY(-2px); }
-
-    .summary-grid {
-      display:grid;
-      grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
-      gap:20px;
-      margin-bottom:25px;
-    }
-
-    .card { background:var(--card); padding:22px; border-radius:var(--radius); box-shadow:var(--shadow); }
-    .summary-card h3 { font-size:.95rem; color:var(--muted); margin-bottom:10px; }
-    .summary-card .amount { font-size:2rem; font-weight:700; }
-    .danger-text  { color:var(--danger); }
-    .success-text { color:var(--success); }
-
-    .search-box {
-      background:var(--card);
-      padding:18px;
-      border-radius:var(--radius);
-      box-shadow:var(--shadow);
-      margin-bottom:20px;
-    }
-
-    .search-box input {
-      width:100%;
-      padding:14px;
-      border:1px solid var(--border);
-      border-radius:10px;
-      font-size:1rem;
-      outline:none;
-      transition:.2s;
-    }
-
-    .search-box input:focus {
-      border-color:var(--secondary);
-      box-shadow:0 0 0 4px rgba(13,110,253,.1);
-    }
-
-    .table-card { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; }
-    .table-wrapper { overflow-x:auto; }
-
-    table { width:100%; border-collapse:collapse; min-width:1100px; }
-    thead { background:var(--primary); color:#fff; }
-
-    th, td { padding:15px; text-align:center; border-bottom:1px solid var(--border); font-size:.95rem; }
-    tbody tr:hover { background:#f9fafb; }
-
-    .badge { padding:7px 12px; border-radius:50px; font-size:.8rem; font-weight:700; display:inline-block; }
-    .badge-unpaid { background:#ffe5e8; color:#b42318; }
-    .badge-paid   { background:#d1fadf; color:#067647; }
-
-    .btn-pay {
-      background:var(--success);
-      color:#fff;
-      padding:10px 14px;
-      border:none;
-      border-radius:8px;
-      cursor:pointer;
-      font-weight:600;
-      transition:.2s;
-    }
-    .btn-pay:hover { background:var(--success-dark); }
-
-    .empty-state { text-align:center; padding:50px 20px; color:var(--muted); font-size:1.1rem; }
-
-    .footer-actions { margin-top:25px; display:flex; justify-content:center; }
-
-    @media(max-width:768px){
-      .topbar { flex-direction:column; align-items:flex-start; }
-      .title-area h1 { font-size:1.6rem; }
-      .summary-card .amount { font-size:1.6rem; }
-      th, td { padding:12px; font-size:.85rem; }
-    }
-  </style>
-  <link rel="stylesheet" href="./css/inventra-extra.css">
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault(); window._installPrompt = e;
+      document.querySelectorAll(".pwa-install-btn").forEach(b => b.style.display = "flex");
+    });
+    window.addEventListener("appinstalled", () => {
+      window._installPrompt = null;
+      document.querySelectorAll(".pwa-install-btn").forEach(b => b.style.display = "none");
+    });
+  </script>
 </head>
-<body>
-<button class="toggle-btn" onclick="toggleSidebar()" aria-label="Toggle menu"><i class="ti ti-menu-2"></i></button>
-<div class="sidebar" id="sidebar">
-  <div class="sidebar-logo">
-    <i class="ti ti-package" aria-hidden="true"></i>
-    <span class="sidebar-logo-text">Inventra</span>
+<body class="has-sidebar">
+<header class="mobile-bar">
+  <button type="button" onclick="toggleSidebar()" aria-label="Open menu"><i class="ti ti-menu-2"></i></button>
+  <span class="mb-title sidebar-logo-text">Inventra</span>
+</header>
+<aside class="sidebar" id="sidebar" aria-label="Main menu">
+  <div class="sb-brand">
+    <span class="sb-mark" aria-hidden="true">I</span>
+    <div class="sb-brand-text"><div class="sidebar-logo-text">Inventra</div><div class="sb-sub" id="sbSub"></div></div>
+    <button type="button" class="sb-collapse" onclick="collapseSidebar()" aria-label="Collapse menu" title="Collapse menu (Ctrl+B)"><i class="ti ti-layout-sidebar-left-collapse" aria-hidden="true"></i></button>
   </div>
-  <div class="sidebar-divider"></div>
   <div id="sidebarContext"></div>
-  <div id="sidebarLinks"></div>
+  <nav id="sidebarLinks"></nav>
   <div class="sidebar-spacer"></div>
-  <div class="sidebar-divider"></div>
-  <a href="#" class="logout-link"><i class="ti ti-logout" aria-hidden="true"></i><span class="nav-label">Logout</span></a>
-</div>
-
-<div class="main-content">
-  <div class="container">
-    <div class="topbar">
-      <div class="title-area"><h1>📋 Outstanding Debts</h1>
-        <p>Who owes what. A payment from a debtor clears their oldest receipts first.</p></div>
-      <div class="top-actions"><button class="btn btn-export" onclick="exportDebts()">🧾 Export (CSV)</button></div>
-    </div>
-    <div class="summary-grid">
-      <div class="card summary-card"><h3>Total Unpaid Debts</h3><div class="amount danger-text" id="totalDebt">0</div></div>
-      <div class="card summary-card"><h3>Debt Repayments Received</h3><div class="amount success-text" id="totalCleared">0</div></div>
-      <div class="card summary-card"><h3>Debtors</h3><div class="amount" id="totalDebtors">0</div></div>
-    </div>
-    <div class="search-box"><input type="text" id="searchDebtor" placeholder="🔍 Search by debtor name or phone..." oninput="renderDebts()"/></div>
-    <div class="table-card"><div class="table-wrapper"><div id="debtContainer"><div class="empty-state">Loading…</div></div></div></div>
-    <div class="footer-actions"><a href="#" id="backBtn" class="btn btn-back">⬅ Back to Stock</a></div>
+  <div class="sb-user" id="sbUser"></div>
+  <a href="#" class="logout-link" title="Log out"><i class="ti ti-logout" aria-hidden="true"></i><span class="nav-label">Log out</span></a>
+</aside>
+<div class="sb-backdrop" onclick="toggleSidebar()"></div>
+<main class="main-content">
+  <div class="page-head">
+    <div><h1>Debts</h1><p class="sub">Who owes what. A payment clears the customer's oldest receipts first.</p></div>
+    <div class="page-actions"><button class="btn btn-secondary" onclick="exportDebts()"><i class="ti ti-file-spreadsheet"></i>Export</button><a href="#" id="backBtn" class="btn btn-ghost"><i class="ti ti-arrow-left"></i>Back to stock</a></div>
   </div>
-</div>
+
+  <div class="stats">
+    <div class="stat bad summary-card"><h3>Total owed</h3><p class="amount" id="totalDebt">0</p></div>
+    <div class="stat good summary-card"><h3>Repayments received</h3><p class="amount" id="totalCleared">0</p></div>
+    <div class="stat summary-card"><h3>Customers owing</h3><p class="amount" id="totalDebtors">0</p></div>
+  </div>
+  <div class="toolbar">
+    <div class="grow search-field"><i class="ti ti-search"></i><input type="search" id="searchDebtor" placeholder="Search by name or phone" oninput="renderDebts()" aria-label="Search debtors"></div>
+  </div>
+  <div class="table-wrap"><div id="debtContainer"><div class="empty-state">Loading debts…</div></div></div>
+
+</main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="./js/app.js"></script>

@@ -1,269 +1,78 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="preconnect" href="https://quhorqxtzhpuxeujgxfw.supabase.co" crossorigin>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-
-  <!-- ═══════════════════════════════════════════
-     PASTE THIS BLOCK INTO <head> OF EVERY PAGE
-     ═══════════════════════════════════════════ -->
-<link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#0f172a">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Inventra">
-<link rel="apple-touch-icon" href="./icons/icon-192.png">
-<script src="./modal.js"></script>
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js")
-        .then(r => console.log("✅ SW registered:", r.scope))
-        .catch(e => console.error("❌ SW failed:", e));
-    });
-  }
-  window.addEventListener("beforeinstallprompt", e => {
-    e.preventDefault();
-    window._installPrompt = e;
-    document.querySelectorAll(".pwa-install-btn").forEach(btn => {
-      btn.style.display = "flex";
-    });
-  });
-  window.addEventListener("appinstalled", () => {
-    window._installPrompt = null;
-    document.querySelectorAll(".pwa-install-btn").forEach(btn => {
-      btn.style.display = "none";
-    });
-  });
-</script>
-<!-- ═══════════════════════════════════════════
-     END OF HEAD SNIPPET
-     ═══════════════════════════════════════════ -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.57.0/dist/tabler-icons.min.css">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Stock - User View</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: Arial, sans-serif;
-      background: #f9f9f9;
+  <title>Stock – Inventra</title>
+  <link rel="preconnect" href="https://quhorqxtzhpuxeujgxfw.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#1B2A41">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Inventra">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.57.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="./css/app.css">
+  <script>try { if (localStorage.getItem("inv_sb_collapsed") === "1") document.documentElement.classList.add("sb-collapsed"); } catch (_) {}</script>
+  <script src="./modal.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
     }
-    h1 {
-      text-align: center;
-      color: #333;
-      margin-bottom: 20px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 15px;
-      background: #fff;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-    }
-    table, th, td { border: 1px solid #ddd; }
-    th {
-      background: #28a745;
-      color: #fff;
-      padding: 10px;
-      text-align: center;
-    }
-    td { padding: 8px; text-align: center; }
-    input, select { padding: 5px; margin: 3px; }
-    .btn {
-      padding: 6px 12px;
-      border: none;
-      border-radius: 5px;
-      cursor: pointer;
-      margin: 2px;
-    }
-    .btn-sell   { background: #28a745; color: #fff; }
-    .btn-add    { background: #28a745; color: #fff; }
-    .btn-edit   { background: #ffc107; color: #000; }
-    .search-bar { margin-top: 20px; text-align: center; }
-    .search-bar input {
-      width: 300px;
-      padding: 8px;
-      border: 1px solid #ccc;
-      border-radius: 5px;
-      font-size: 1rem;
-    }
-    .btn-container {
-      text-align: center;
-      margin-top: 15px;
-      margin-bottom: 15px;
-    }
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin: 20px 0;
-    }
-    .top-bar input, .top-bar select { padding: 8px; font-size: 1rem; }
-    .sort-bar label { margin-right: 8px; font-weight: bold; }
-    /* ── Sidebar ── */
-    .sidebar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      height: 100vh;
-      width: 64px;
-      background: #0f172a;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 12px 0;
-      gap: 4px;
-      z-index: 1000;
-      transition: width 0.25s ease;
-      overflow: hidden;
-    }
-    .sidebar.active {
-      width: 220px;
-      align-items: flex-start;
-      padding: 16px 12px;
-    }
-    .sidebar-logo {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
-      background: #1e293b;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 8px;
-      flex-shrink: 0;
-    }
-    .sidebar.active .sidebar-logo {
-      width: 100%;
-      height: auto;
-      background: transparent;
-      border-radius: 0;
-      flex-direction: row;
-      gap: 10px;
-      padding: 8px 4px;
-      margin-bottom: 4px;
-    }
-    .sidebar-logo i { font-size: 20px; color: #60a5fa; }
-    .sidebar-logo-text {
-      display: none;
-      font-size: 15px;
-      font-weight: 500;
-      color: #f1f5f9;
-      white-space: nowrap;
-    }
-    .sidebar.active .sidebar-logo-text { display: block; }
-    .sidebar-divider {
-      width: 36px;
-      height: 0.5px;
-      background: #1e293b;
-      margin: 4px 0 8px;
-      flex-shrink: 0;
-    }
-
-    .sidebar.active .sidebar-divider {
-      width: calc(100% - 8px);
-      margin: 4px 4px 8px;
-    }
-    .sidebar a {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-decoration: none;
-      color: #94a3b8;
-      flex-shrink: 0;
-      transition: background 0.15s ease, color 0.15s ease;
-      gap: 10px;
-    }
-    .sidebar.active a {
-      width: 100%;
-      height: auto;
-      padding: 10px 12px;
-      justify-content: flex-start;
-    }
-    .sidebar a i { font-size: 18px; flex-shrink: 0; }
-    .sidebar.active a i { font-size: 17px; }
-    .sidebar a .nav-label {
-      display: none;
-      font-size: 14px;
-      white-space: nowrap;
-    }
-    .sidebar.active a .nav-label { display: block; }
-    .sidebar a:hover { background: #1e293b; color: #e2e8f0; }
-    .sidebar a.active-link { background: #1e3a5f; color: #60a5fa; }
-    .sidebar a.logout-link { color: #f50707; margin-top: auto; }
-    .sidebar a.logout-link:hover { background: #2d1a1a; }
-    .sidebar-spacer { flex: 1; }
-    .toggle-btn {
-      position: fixed;
-      top: 14px;
-      left: 14px;
-      background: transparent;
-      color: #60a5fa;
-      border: none;
-      padding: 8px;
-      cursor: pointer;
-      border-radius: 6px;
-      font-size: 20px;
-      z-index: 1002;
-      transition: background 0.15s;
-    }
-    .toggle-btn:hover { background: #1e293b; }
-    /* ── Main content ── */
-    .main-content {
-      margin-left: 64px;
-      padding: 20px;
-      transition: margin-left 0.25s ease;
-    }
-    .sidebar.active ~ .main-content { margin-left: 220px; }
-  </style>
-  <link rel="stylesheet" href="./css/inventra-extra.css">
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault(); window._installPrompt = e;
+      document.querySelectorAll(".pwa-install-btn").forEach(b => b.style.display = "flex");
+    });
+    window.addEventListener("appinstalled", () => {
+      window._installPrompt = null;
+      document.querySelectorAll(".pwa-install-btn").forEach(b => b.style.display = "none");
+    });
+  </script>
 </head>
-<body>
-<button class="toggle-btn" onclick="toggleSidebar()" aria-label="Toggle menu"><i class="ti ti-menu-2"></i></button>
-<div class="sidebar" id="sidebar">
-  <div class="sidebar-logo">
-    <i class="ti ti-package" aria-hidden="true"></i>
-    <span class="sidebar-logo-text">Inventra</span>
+<body class="has-sidebar">
+<header class="mobile-bar">
+  <button type="button" onclick="toggleSidebar()" aria-label="Open menu"><i class="ti ti-menu-2"></i></button>
+  <span class="mb-title sidebar-logo-text">Inventra</span>
+</header>
+<aside class="sidebar" id="sidebar" aria-label="Main menu">
+  <div class="sb-brand">
+    <span class="sb-mark" aria-hidden="true">I</span>
+    <div class="sb-brand-text"><div class="sidebar-logo-text">Inventra</div><div class="sb-sub" id="sbSub"></div></div>
+    <button type="button" class="sb-collapse" onclick="collapseSidebar()" aria-label="Collapse menu" title="Collapse menu (Ctrl+B)"><i class="ti ti-layout-sidebar-left-collapse" aria-hidden="true"></i></button>
   </div>
-  <div class="sidebar-divider"></div>
   <div id="sidebarContext"></div>
-  <div id="sidebarLinks"></div>
+  <nav id="sidebarLinks"></nav>
   <div class="sidebar-spacer"></div>
-  <div class="sidebar-divider"></div>
-  <a href="#" class="logout-link"><i class="ti ti-logout" aria-hidden="true"></i><span class="nav-label">Logout</span></a>
-</div>
+  <div class="sb-user" id="sbUser"></div>
+  <a href="#" class="logout-link" title="Log out"><i class="ti ti-logout" aria-hidden="true"></i><span class="nav-label">Log out</span></a>
+</aside>
+<div class="sb-backdrop" onclick="toggleSidebar()"></div>
+<main class="main-content">
+  <div class="page-head">
+    <div><h1>Stock</h1><p class="sub"><span class="branch-tag" id="branchLabel"></span></p></div>
+    
+  </div>
 
-<div class="main-content">
-  <h1>📦 Stock <small class="branch-tag" id="branchLabel"></small></h1>
-  <div class="top-bar">
-    <div class="search-bar">
-      <input type="text" id="searchInput" placeholder="Search name, code or barcode..." oninput="filterProducts()">
-    </div>
-    <div class="sort-bar"><select id="sortOption" onchange="sortProducts()">
-        <option value="">Name (A–Z)</option>
-        <option value="quantity">Quantity (lowest first)</option>
-        <option value="expiry">Expiry (earliest first)</option>
-        <option value="category">Category</option>
-      </select></div>
+  <div id="stockSummary" class="stiles"></div>
+  <div class="toolbar">
+    <div class="grow search-field"><i class="ti ti-search"></i>
+      <input type="search" id="searchInput" placeholder="Search or scan" oninput="filterProducts()" aria-label="Find a product"></div>
+    <select id="sortOption" onchange="sortProducts()" aria-label="Order">
+        <option value="">A to Z</option>
+        <option value="quantity">Fewest first</option>
+        <option value="expiry">Expiring first</option>
+        <option value="category">By group</option>
+      </select>
   </div>
-  <div class="table-scroll">
-  <table id="stockTable">
-    <thead><tr><th>Sell</th><th>Product</th><th>Code</th><th>Units & prices</th><th>In stock</th><th>Next expiry</th><th></th></tr></thead>
-    <tbody><tr><td colspan="7">Loading…</td></tr></tbody>
-  </table>
-  </div>
-  <div class="btn-container" style="margin-top:15px;">
-    <button class="btn btn-sell" onclick="proceedToSell()">Proceed to Sell</button>
-  </div>
-</div>
+  <div id="stockCards" class="pcards"><div class="empty-state">Loading products…</div></div>
+
+</main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="./js/app.js"></script>
+<script src="./js/stock_ui.js"></script>
 <script src="./js/user_stock.js"></script>
 </body>
 </html>

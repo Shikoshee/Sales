@@ -22,7 +22,8 @@
         name: $("bizName").value, business_type: $("bizType").value, phone: $("bizPhone").value, email: $("bizEmail").value,
         address: $("bizAddress").value, kra_pin: $("bizPin").value, receipt_footer: $("bizFooter").value,
         vat_registered: $("bizVat").checked, standard_vat_rate: $("bizVatRate").value } });
-      await alert("✅ Business settings saved."); location.reload();
+      await Inv.refreshContext(); fillBusiness();
+      Inv.toast("✅ Saved");
     } catch (ex) { await alert("❌ " + errText(ex)); }
   });
 
@@ -40,7 +41,7 @@
       ...(b ? [{ name: "active", label: "Branch is open", type: "checkbox", value: b.active }] : []),
     ]);
     if (!v) return;
-    try { await rpc("save_branch", { p: { id: b?.id || null, ...v, active: b ? v.active : true } }); location.reload(); }
+    try { await rpc("save_branch", { p: { id: b?.id || null, ...v, active: b ? v.active : true } }); await Inv.refreshContext(); renderBranches(); loadMpesa(); }
     catch (e) { await alert("❌ " + errText(e)); }
   }
   $("branchBody").addEventListener("click", e => {
@@ -126,6 +127,11 @@
   (async () => {
     await Inv.requireAuth(["owner", "admin", "super_admin"]);
     fillBusiness(); renderBranches(); loadMpesa();
+    // changes made here or by someone else show at once (the form is left alone while you are typing in it)
+    Inv.live(["settings"], () => {
+      if (!$("bizForm").contains(document.activeElement)) fillBusiness();
+      renderBranches(); loadMpesa();
+    });
     $("addBranchBtn").classList.toggle("hidden", !Inv.isOwner());
     $("statusNote").textContent = `Status: ${Inv.business.status} · Business ID ${Inv.business.id}`;
   })();

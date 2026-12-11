@@ -48,23 +48,24 @@
   };
   const MANAGERS = ["owner", "admin", "super_admin"];
 
-  const ADMIN_LINKS = [
-    { href: "admin_dashboard.html", icon: "ti-home",          label: "Dashboard" },
-    { href: "Stock.html",           icon: "ti-box",           label: "Stock"     },
-    { href: "Sell.html",            icon: "ti-shopping-cart", label: "Sell"      },
-    { href: "debts.html",           icon: "ti-coin",          label: "Debts"     },
-    { href: "sales_report.html",    icon: "ti-chart-bar",     label: "Reports"   },
-    { href: "manage_user.html",     icon: "ti-users",         label: "Users"     },
-    { href: "settings.html",        icon: "ti-settings",      label: "Settings"  },
+  // Menu, grouped by job. Managers (owner / admin / super admin) and cashiers see different sets.
+  const ADMIN_NAV = [
+    { group: null, links: [{ href: "admin_dashboard.html", icon: "ti-layout-dashboard", label: "Dashboard" }] },
+    { group: "Selling", links: [{ href: "Sell.html", icon: "ti-shopping-cart", label: "Sell" },
+                                { href: "debts.html", icon: "ti-coin", label: "Debts" }] },
+    { group: "Stock", links: [{ href: "Stock.html", icon: "ti-box", label: "Products and stock" }] },
+    { group: "Reports", links: [{ href: "sales_report.html", icon: "ti-chart-bar", label: "Sales report" }] },
+    { group: "Manage", links: [{ href: "manage_user.html", icon: "ti-users", label: "Staff" },
+                               { href: "settings.html", icon: "ti-settings", label: "Settings" }] },
   ];
-  const USER_LINKS = [
-    { href: "user_dashboard.html",  icon: "ti-home",          label: "Dashboard"     },
-    { href: "user_stock.html",      icon: "ti-box",           label: "View Stock"    },
-    { href: "Sell.html",            icon: "ti-shopping-cart", label: "Sell Products" },
-    { href: "sales_report.html",    icon: "ti-chart-bar",     label: "Sales Reports" },
-    { href: "debts.html",           icon: "ti-coin",          label: "Debts"         },
+  const USER_NAV = [
+    { group: null, links: [{ href: "user_dashboard.html", icon: "ti-layout-dashboard", label: "Dashboard" }] },
+    { group: "Selling", links: [{ href: "Sell.html", icon: "ti-shopping-cart", label: "Sell" },
+                                { href: "debts.html", icon: "ti-coin", label: "Debts" }] },
+    { group: "Stock", links: [{ href: "user_stock.html", icon: "ti-box", label: "Stock" }] },
+    { group: "Reports", links: [{ href: "sales_report.html", icon: "ti-chart-bar", label: "Sales" }] },
   ];
-  const PLATFORM_LINK = { href: "platform.html", icon: "ti-building-store", label: "Platform" };
+  const PLATFORM_NAV = { group: "System", links: [{ href: "platform.html", icon: "ti-building-store", label: "Businesses" }] };
 
   // ---------- small helpers ----------
   function esc(v) {
@@ -125,8 +126,103 @@
   async function rpc(name, args) {
     const { data, error } = await sb.rpc(name, args);
     if (error) throw new Error(error.message);
+    const kinds = changeKinds(name);
+    if (kinds.length) changed(...kinds);           // tell every open page (this tab and others) to update
     return data;
   }
+
+  // ---------- live updates: every change shows at once, without pressing refresh ----------
+  // What each saving function changes. Pages listen for these kinds and reload just their data.
+  function changeKinds(name) {
+    if (/^(save_product|archive_product|delete_product|receive_stock|adjust_stock|write_off_batch|transfer_stock|import_products)$/.test(name)) return ["stock"];
+    if (/^(create_sale|void_sale)$/.test(name)) return ["sales", "stock"];
+    if (/^(record_payment|record_debtor_payment)$/.test(name)) return ["sales"];
+    if (/^(admin_set_user)$/.test(name)) return ["staff"];
+    if (/^(save_business|save_branch|save_mpesa_account|delete_mpesa_account|set_mpesa_require_confirmed)$/.test(name)) return ["settings"];
+    if (/^(platform_set_status|register_business)$/.test(name)) return ["platform"];
+    return [];
+  }
+  const liveHandlers = [];          // [{kinds, fn}]
+  const pendingKinds = new Set();
+  let liveTimer = null, liveBusy = false;
+  const tabChannel = "BroadcastChannel" in window ? new BroadcastChannel("inventra-live") : null;
+
+  /** A page asks to be told when data of these kinds changes: Inv.live(["stock"], load) */
+  function live(kinds, fn) { liveHandlers.push({ kinds, fn }); }
+
+  /** Something changed here: update this page and every other open Inventra tab. */
+  const ownChangeAt = {};
+  function changed(...kinds) {
+    kinds.forEach(k => ownChangeAt[k] = Date.now());
+    queueChange(kinds);
+    try { tabChannel?.postMessage({ kinds, biz: business?.id }); } catch (_) {}
+  }
+  function queueChange(kinds) {
+    kinds.forEach(k => pendingKinds.add(k));
+    // anything kept on this device for speed is now out of date
+    if (pendingKinds.has("stock") || pendingKinds.has("all")) dropCatalogCache();
+    clearTimeout(liveTimer);
+    liveTimer = setTimeout(runChanges, 350);        // several changes close together → one update
+  }
+  async function runChanges() {
+    if (liveBusy) { liveTimer = setTimeout(runChanges, 300); return; }
+    const kinds = [...pendingKinds]; pendingKinds.clear();
+    if (!kinds.length || !profile) return;
+    liveBusy = true;
+    try {
+      if (kinds.some(k => ["settings", "staff", "platform", "all"].includes(k))) await refreshContext();
+      for (const h of liveHandlers) {
+        if (kinds.includes("all") || h.kinds.some(k => kinds.includes(k))) { try { await h.fn(kinds); } catch (_) {} }
+      }
+    } finally { liveBusy = false; }
+  }
+  function dropCatalogCache() {
+    try {
+      Object.keys(localStorage).filter(k => k.startsWith(`inv_catalog_${business?.id}_`)).forEach(k => localStorage.removeItem(k));
+    } catch (_) {}
+  }
+  /** Get the latest business, branches and my own details, and show them. */
+  async function refreshContext() {
+    const uid = profile?.id;
+    if (!uid) return;
+    let fresh;
+    try { fresh = await fetchContext(uid); } catch (_) { return; }
+    if (!fresh?.profile) { location.replace("index.html"); return; }
+    const before = { profile, branches };
+    saveCtx(uid, fresh);
+    // my role, branch or access changed: open the page again with the new permissions
+    if (keyOf(fresh) !== keyOf({ profile: before.profile })) { location.reload(); return; }
+    applyCtx(fresh);
+    buildSidebar();
+  }
+
+  tabChannel && (tabChannel.onmessage = e => { if (e.data?.biz == null || e.data.biz === business?.id) queueChange(e.data.kinds || ["all"]); });
+
+  // changes made by other people (other cashiers, other devices) arrive through Supabase Realtime
+  const LIVE_TABLES = { products: "stock", product_units: "stock", branch_stock: "stock", stock_batches: "stock",
+                        sales: "sales", sale_payments: "sales", staff_profiles: "staff", branches: "settings",
+                        businesses: "settings" };
+  let realtime = null;
+  function startRealtime() {
+    if (realtime || !liveHandlers.length || !profile) return;
+    try {
+      realtime = sb.channel(`inv-live-${business?.id || "platform"}-${uuid().slice(0, 8)}`);
+      for (const [table, kind] of Object.entries(LIVE_TABLES)) {
+        realtime.on("postgres_changes", { event: "*", schema: "public", table }, () => {
+          if (Date.now() - (ownChangeAt[kind] || 0) > 2500) queueChange([kind]);   // our own save is already shown
+        });
+      }
+      realtime.subscribe();
+    } catch (_) { realtime = null; }
+  }
+  // coming back to the app after a while: check for anything missed
+  let hiddenAt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 15000) queueChange(["all"]);
+    hiddenAt = 0;
+  });
+  window.addEventListener("online", () => queueChange(["all"]));
 
   // ---------- who is logged in, which business & branch ----------
   let profile = null, business = null, branches = [], branchId = null;
@@ -188,6 +284,7 @@
   // null = fine, otherwise what to do
   function ctxProblem(roles, opts) {
     if (!profile) return { go: "index.html" };
+    if (!business && profile.role !== "super_admin") return { go: "register.html" };   // business form not finished yet
     if (!profile.active) return { bounce: "Your account is not active. Ask your manager to activate it." };
     if (profile.role === "super_admin") {
       if (!business && !opts.platform) return { go: "platform.html" };
@@ -220,7 +317,9 @@
           if (!fresh?.profile) { location.replace("index.html"); return; }
           saveCtx(uid, fresh);
           if (keyOf(fresh) !== keyOf(cached)) location.reload();
-          else if (JSON.stringify(fresh.branches) !== JSON.stringify(cached.branches)) { applyCtx(fresh); buildSidebar(); }
+          else if (JSON.stringify([fresh.profile, fresh.branches]) !== JSON.stringify([cached.profile, cached.branches])) {
+            applyCtx(fresh); buildSidebar(); queueChange(["settings"]);    // e.g. new business name or branch: show it now
+          }
         }).catch(() => {});
         return profile;
       }
@@ -243,6 +342,7 @@
     document.documentElement.style.visibility = "";
     buildSidebar();
     setTimeout(flushQueue, 0);
+    setTimeout(startRealtime, 1500);   // after the page has drawn and registered what it shows
   }
 
   function setBranch(id) {
@@ -271,35 +371,64 @@
     }
     const box = document.getElementById("sidebarLinks");
     if (!box) return;
-    let links = profile.role === "user" ? USER_LINKS : ADMIN_LINKS;
-    if (!business) links = [];
-    if (profile.role === "super_admin") links = [PLATFORM_LINK, ...links];
-    const current = decodeURIComponent(location.pathname.split("/").pop());
-    box.innerHTML = links.map(l => `
-      <a href="${l.href}" ${l.href === current ? 'class="active-link"' : ""}>
-        <i class="ti ${l.icon}" aria-hidden="true"></i>
-        <span class="nav-label">${esc(l.label)}</span>
-      </a>`).join("");
+    let nav = business ? (profile.role === "user" ? USER_NAV : ADMIN_NAV) : [];
+    if (profile.role === "super_admin") nav = [...nav, PLATFORM_NAV];
+    const current = decodeURIComponent(location.pathname.split("/").pop()) || "index.html";
+    box.innerHTML = nav.map(g => `<div class="nav-group">${g.group ? `<div class="nav-group-label">${esc(g.group)}</div>` : ""}
+      ${g.links.map(l => `<a href="${l.href}" ${l.href === current ? 'class="active-link" aria-current="page"' : ""}>
+        <i class="ti ${l.icon}" aria-hidden="true"></i><span class="nav-label">${esc(l.label)}</span></a>`).join("")}</div>`).join("");
+    box.querySelectorAll("a").forEach(a => a.title = a.textContent.trim());     // names show on hover when the menu is narrow
+    setCollapsed(document.documentElement.classList.contains("sb-collapsed"));
 
-    const logo = document.querySelector(".sidebar-logo-text");
-    if (logo) logo.textContent = business ? business.name : "Inventra";
+    document.querySelectorAll(".sidebar-logo-text").forEach(el => { el.textContent = business ? business.name : "Inventra"; });
+    const sub = document.getElementById("sbSub");
+    if (sub) sub.textContent = business ? (BUSINESS_TYPES[business.business_type] || "") : "System administration";
     const ctx = document.getElementById("sidebarContext");
     if (ctx) {
       const open = branches.filter(b => b.active);
       if (business && MANAGERS.includes(profile.role) && open.length > 1) {
-        ctx.innerHTML = `<label class="branch-pick"><span class="nav-label">Branch</span>
+        ctx.innerHTML = `<label class="branch-pick">Working at
           <select id="branchPicker">${open.map(b => `<option value="${b.id}" ${b.id === branchId ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select></label>`;
         document.getElementById("branchPicker").onchange = e => setBranch(Number(e.target.value));
       } else if (business && branchId) {
-        ctx.innerHTML = `<div class="branch-pick"><span class="nav-label">📍 ${esc(branchName(branchId))}</span></div>`;
+        ctx.innerHTML = `<div class="branch-pick">Working at <div style="color:#fff;font-weight:600">${esc(branchName(branchId))}</div></div>`;
       }
+      if (business && branchId) ctx.insertAdjacentHTML("beforeend",
+        `<button type="button" class="branch-mini" title="Branch: ${esc(branchName(branchId))}" aria-label="Branch: ${esc(branchName(branchId))}"><i class="ti ti-building-store" aria-hidden="true"></i></button>`);
+      ctx.querySelector(".branch-mini")?.addEventListener("click", () => setCollapsed(false));
     }
+    const user = document.getElementById("sbUser");
+    if (user) {
+      const name = profile.full_name || profile.email || "";
+      const initials = name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
+      user.title = `${name} — ${ROLE_LABEL[profile.role] || profile.role}`;
+      user.innerHTML = `<span class="sb-avatar" aria-hidden="true">${esc(initials)}</span>
+        <div><div class="sb-user-name">${esc(name)}</div><div class="sb-user-role">${esc(ROLE_LABEL[profile.role] || profile.role)}</div></div>`;
+    }
+    // close the menu after choosing a page on a phone
+    box.addEventListener("click", e => { if (e.target.closest("a")) document.getElementById("sidebar")?.classList.remove("active"); });
     document.querySelectorAll(".logout-link").forEach(a => {
       a.setAttribute("href", "#");
       a.onclick = e => { e.preventDefault(); logout(); };
     });
   }
   window.toggleSidebar = function () { document.getElementById("sidebar")?.classList.toggle("active"); };
+  // desktop: shrink the menu to icons only (remembered on this device)
+  function setCollapsed(on) {
+    document.documentElement.classList.toggle("sb-collapsed", on);
+    try { localStorage.setItem("inv_sb_collapsed", on ? "1" : "0"); } catch (_) {}
+    const b = document.querySelector(".sb-collapse");
+    if (b) {
+      b.setAttribute("aria-label", on ? "Expand menu" : "Collapse menu");
+      b.title = (on ? "Expand menu" : "Collapse menu") + " (Ctrl+B)";
+      b.innerHTML = `<i class="ti ${on ? "ti-layout-sidebar-left-expand" : "ti-layout-sidebar-left-collapse"}" aria-hidden="true"></i>`;
+      b.setAttribute("aria-expanded", String(!on));
+    }
+  }
+  window.collapseSidebar = () => setCollapsed(!document.documentElement.classList.contains("sb-collapsed"));
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "b" && document.getElementById("sidebar")) { e.preventDefault(); window.collapseSidebar(); }
+  });
 
   // ---------- dialogs ----------
   /** Show a panel; returns {el, close}. */
@@ -542,10 +671,18 @@
     }
   }
 
+  /** A short message at the bottom of the screen that goes away by itself. */
+  function toast(msg) {
+    const t = document.createElement("div");
+    t.className = "inv-toast"; t.setAttribute("role", "status"); t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.classList.add("out"), 3200); setTimeout(() => t.remove(), 3700);
+  }
+
   window.Inv = {
     sb, SUPABASE_URL, SUPABASE_ANON_KEY, TZ, ROLE_LABEL, BUSINESS_TYPES, MANAGERS,
     esc, cents, fromCents, money, qty, packBreakdown, kDate, kDateTime, today, daysUntil, dayStart, dayEnd, uuid,
-    isNetworkError, errText, debounce, rpc, requireAuth, saveCtx, fetchContext, logout, homeFor, loadProfile,
+    isNetworkError, errText, debounce, rpc, live, changed, refreshContext, toast, requireAuth, saveCtx, fetchContext, logout, homeFor, loadProfile,
     enqueue, flushQueue, queue, downloadCSV, askPayment, mpesaCall, mpesaPrompt, panel, form, printReceipt, getCatalog, branchName, setBranch,
     get profile() { return profile; },
     get business() { return business; },

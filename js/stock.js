@@ -22,36 +22,44 @@
     render();
   }
 
+  let view = "";                                   // which tile is selected
+  const mode = () => { try { return localStorage.getItem("inv_stock_mode") || "simple"; } catch (_) { return "simple"; } };
+
   function render() {
     const q = $("searchInput").value.trim().toLowerCase();
-    const view = $("viewFilter").value, sort = $("sortOption").value;
+    const sort = $("sortOption").value;
     let list = products.filter(p => !q || p.name.toLowerCase().includes(q) || (p.sku || "").toLowerCase().includes(q) ||
       (p.company || "").toLowerCase().includes(q) || (p.category || "").toLowerCase().includes(q) ||
       (p.units || []).some(u => (u.barcode || "") === q));
-    if (view === "low")      list = list.filter(isLow);
-    if (view === "out")      list = list.filter(p => Number(p.sellable) <= 0);
-    if (view === "expiring") list = list.filter(p => expiryState(p) === "expiring");
-    if (view === "expired")  list = list.filter(p => Number(p.expired_qty) > 0);
-    if (view === "rx")       list = list.filter(p => p.prescription_only);
+    list = list.filter(p => Inv.stockMatches(p, view, false));
     if (sort === "quantity") list.sort((a, b) => a.quantity - b.quantity);
     if (sort === "expiry")   list.sort((a, b) => (a.next_expiry || "9999").localeCompare(b.next_expiry || "9999"));
     if (sort === "category") list.sort((a, b) => (a.category || "").localeCompare(b.category || "") || a.name.localeCompare(b.name));
 
+    $("stockSummary").innerHTML = Inv.stockTiles(products, view, false);
     const value = products.reduce((a, p) => a + Number(p.quantity) * Number(p.avg_cost || 0), 0);
-    $("stockSummary").innerHTML = `
-      <span class="chip">${products.length} products</span>
-      <span class="chip">Stock value (cost): ${money(value)}</span>
-      <span class="chip warn">${products.filter(isLow).length} low</span>
-      <span class="chip warn">${products.filter(p => expiryState(p) === "expiring").length} expiring ≤ 90 days</span>
-      <span class="chip bad">${products.filter(p => Number(p.expired_qty) > 0).length} with expired stock</span>`;
+    $("stockValue").textContent = products.length ? `Stock value at buying price: ${money(value)}` : "";
 
+    const simple = mode() === "simple";
+    document.querySelectorAll("#viewMode button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode())));
+    $("stockCards").classList.toggle("hidden", !simple);
+    $("stockTableWrap").classList.toggle("hidden", simple);
+    $("sellSelectedBtn").classList.toggle("hidden", simple);
+    const empty = products.length ? "No products found."
+      : "No products yet.";
+    if (simple) {
+      const multi = Inv.branches.filter(b => b.active).length > 1;
+      $("stockCards").innerHTML = list.length ? list.map(p => Inv.stockCard(p, { manager: true, multiBranch: multi })).join("")
+        : `<div class="empty-state big-empty"><i class="ti ti-box-off"></i><p>${empty}</p>${products.length ? "" : '<button class="btn btn-primary btn-lg" onclick="toggleForm()"><i class="ti ti-plus"></i>Add products</button>'}</div>`;
+      return;
+    }
     const tbody = document.querySelector("#stockTable tbody");
-    if (!list.length) { tbody.innerHTML = `<tr><td colspan="10">No products found.</td></tr>`; return; }
+    if (!list.length) { tbody.innerHTML = `<tr><td colspan="10" class="no-data">${empty}</td></tr>`; return; }
     tbody.innerHTML = list.map(p => {
       const br = Inv.packBreakdown(p, p.quantity);
       return `
       <tr class="${isLow(p) ? "low-row" : ""}">
-        <td><input type="checkbox" class="sell-check" value="${p.id}" ${Number(p.sellable) <= 0 ? "disabled title='Nothing sellable'" : ""}></td>
+        <td><input type="checkbox" class="sell-check" value="${p.id}" aria-label="Select ${esc(p.name)}" ${Number(p.sellable) <= 0 ? "disabled title='Nothing sellable'" : ""}></td>
         <td><b>${esc(p.name)}</b> ${p.weight ? `<small>${esc(qty(p.weight))}${esc(p.weight_unit || "")}</small>` : ""}
             ${p.prescription_only ? '<span class="rx">Rx</span>' : ""}
             <br><small>${esc([p.category, p.company].filter(Boolean).join(" · "))}</small></td>
@@ -66,141 +74,35 @@
         <td>${esc(qty(p.reorder_level))}</td>
         <td class="${expiryState(p)}">${esc(p.next_expiry || (p.track_expiry ? "-" : ""))}</td>
         <td class="actions">
-          <button class="btn btn-edit"   data-act="edit"     data-id="${p.id}">Edit</button>
-          <button class="btn btn-add"    data-act="receive"  data-id="${p.id}">Receive</button>
-          <button class="btn btn-adjust" data-act="adjust"   data-id="${p.id}">Adjust</button>
-          <button class="btn btn-print-small" data-act="batches" data-id="${p.id}">Batches</button>
-          ${Inv.branches.filter(b => b.active).length > 1 ? `<button class="btn btn-print-small" data-act="transfer" data-id="${p.id}">Transfer</button>` : ""}
-          <button class="btn btn-print-small" data-act="history"  data-id="${p.id}">History</button>
-          <button class="btn btn-delete" data-act="delete"   data-id="${p.id}">Delete</button>
+          <button class="btn btn-primary btn-sm" data-act="receive" data-id="${p.id}" title="Record goods delivered">Add stock</button>
+          <button class="btn btn-secondary btn-sm" data-act="edit" data-id="${p.id}">Edit</button>
+          <details class="more"><summary class="btn btn-secondary btn-sm" aria-label="More actions for ${esc(p.name)}">More</summary>
+            <div class="more-menu">
+              <button data-act="adjust" data-id="${p.id}">Count stock</button>
+              <button data-act="batches" data-id="${p.id}">Batches and expiry</button>
+              ${Inv.branches.filter(b => b.active).length > 1 ? `<button data-act="transfer" data-id="${p.id}">Transfer to a branch</button>` : ""}
+              <button data-act="history" data-id="${p.id}">Stock history</button>
+              <button data-act="delete" data-id="${p.id}" class="danger">Delete product</button>
+            </div></details>
         </td>
       </tr>`;
     }).join("");
   }
 
-  // ---------- add / edit product ----------
-  const BASE_UNITS = ["pcs", "tablet", "capsule", "kg", "g", "litre", "ml", "bottle", "packet", "sachet", "tube", "vial", "pair", "metre", "bag", "bar", "can"];
-
-  function productForm(p) {
-    const biz = Inv.business || {};
-    const isNew = !p;
-    p = p || { units: [{ name: biz.business_type === "chemist" ? "tablet" : "pcs", factor: 1, is_base: true, retail_price: "" }],
-               base_unit: biz.business_type === "chemist" ? "tablet" : "pcs",
-               vat_category: biz.vat_registered ? "standard" : "exempt",
-               track_expiry: ["chemist", "agrovet"].includes(biz.business_type), reorder_level: 0 };
-    const unitRow = (u, i) => `
-      <tr data-uid="${u.id || ""}" class="${u.is_base ? "base-row" : ""}">
-        <td>${u.is_base ? `<b>Base</b>` : `<input class="u-name" value="${esc(u.name)}" placeholder="e.g. Box, Strip, Crate, Bag">`}</td>
-        <td>${u.is_base ? "1" : `<input class="u-factor" type="number" min="0" step="any" value="${esc(u.factor ?? "")}" placeholder="e.g. 10">`}</td>
-        <td><input class="u-barcode" value="${esc(u.barcode || "")}" placeholder="scan"></td>
-        <td><input class="u-retail" type="number" min="0" step="0.01" value="${esc(u.retail_price ?? "")}"></td>
-        <td><input class="u-whole" type="number" min="0" step="0.01" value="${esc(u.wholesale_price ?? "")}" placeholder="optional"></td>
-        <td>${u.is_base ? "" : `<button type="button" class="u-del" title="Remove">✕</button>`}</td>
-      </tr>`;
-    const html = `
-      <form id="prodForm" class="inv-form prod-form">
-        <div class="grid2">
-          <div class="inv-field"><label>Product name *</label><input name="name" value="${esc(p.name || "")}" required maxlength="150"></div>
-          <div class="inv-field"><label>Product code / SKU</label><input name="sku" value="${esc(p.sku || "")}" maxlength="60"></div>
-          <div class="inv-field"><label>Category</label><input name="category" value="${esc(p.category || "")}" list="catList"></div>
-          <div class="inv-field"><label>Brand / Company</label><input name="company" value="${esc(p.company || "")}"></div>
-          <div class="inv-field"><label>Size (optional)</label>
-            <div class="weight-group"><input name="weight" type="number" min="0" step="any" value="${esc(p.weight ?? "")}">
-            <select name="weight_unit">${["", "g", "kg", "ml", "l", "mg", "pcs"].map(x => `<option ${x === (p.weight_unit || "") ? "selected" : ""}>${x}</option>`).join("")}</select></div></div>
-          <div class="inv-field"><label>Details</label><input name="details" value="${esc(p.details || "")}"></div>
-          <div class="inv-field"><label>Stock is counted in (base unit) *</label>
-            <input name="base_unit" value="${esc(p.base_unit || "pcs")}" list="baseList" required></div>
-          <div class="inv-field"><label>Reorder when stock falls to</label><input name="reorder_level" type="number" min="0" step="any" value="${esc(p.reorder_level ?? 0)}"></div>
-          <div class="inv-field"><label>VAT</label><select name="vat_category">
-            <option value="standard" ${p.vat_category === "standard" ? "selected" : ""}>Standard rate (${esc(qty(biz.standard_vat_rate || 16))}%)</option>
-            <option value="zero" ${p.vat_category === "zero" ? "selected" : ""}>Zero-rated (0%)</option>
-            <option value="exempt" ${p.vat_category === "exempt" ? "selected" : ""}>Exempt</option></select>
-            ${biz.vat_registered ? "" : "<small>Your business is not VAT-registered, so no VAT is charged.</small>"}</div>
-          <div class="inv-field checks">
-            <label><input type="checkbox" name="allow_decimal" ${p.allow_decimal ? "checked" : ""}> Can sell part quantities (e.g. 0.5 kg)</label>
-            <label><input type="checkbox" name="track_expiry" ${p.track_expiry ? "checked" : ""}> Track batches & expiry dates</label>
-            <label><input type="checkbox" name="prescription_only" ${p.prescription_only ? "checked" : ""}> Prescription only (Rx)</label>
-          </div>
-        </div>
-        <h4>Selling units, packs & prices</h4>
-        <p class="hint">The base row is one ${esc(p.base_unit || "pcs")}. Add packs such as a Box of 100 tablets, a Strip of 10, a Crate of 24 or a Bag of 50 kg — each with its own price and barcode.</p>
-        <table class="units-table"><thead><tr><th>Pack name</th><th>Contains (base units)</th><th>Barcode</th><th>Retail price</th><th>Wholesale price</th><th></th></tr></thead>
-          <tbody>${p.units.sort((a, b) => b.is_base - a.is_base || a.factor - b.factor).map(unitRow).join("")}</tbody></table>
-        <button type="button" id="addUnit" class="btn btn-print-small">+ Add pack size</button>
-        <datalist id="baseList">${BASE_UNITS.map(x => `<option value="${x}">`).join("")}</datalist>
-        <datalist id="catList">${[...new Set(products.map(x => x.category).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join("")}</datalist>
-        <p class="inv-form-error"></p>
-        ${isNew ? `<p class="hint">After saving, use <b>Receive</b> to add the opening stock (with batch and expiry if needed).</p>` : ""}
-        <div class="inv-actions"><button type="button" class="inv-cancel">Cancel</button><button type="submit" class="inv-ok">${isNew ? "Add Product" : "Save Changes"}</button></div>
-      </form>`;
-    const pn = Inv.panel(isNew ? "Add Product" : "Edit Product", html, { wide: true });
-    const f = pn.el.querySelector("#prodForm");
-    const tbody = f.querySelector(".units-table tbody");
-    f.querySelector("#addUnit").onclick = () => tbody.insertAdjacentHTML("beforeend", unitRow({ name: "", factor: "" }));
-    tbody.addEventListener("click", e => { if (e.target.classList.contains("u-del")) e.target.closest("tr").remove(); });
-    f.querySelector(".inv-cancel").onclick = pn.close;
-    f.onsubmit = async e => {
-      e.preventDefault();
-      const val = n => f.elements[n].value.trim();
-      const units = [...tbody.querySelectorAll("tr")].map(tr => {
-        const base = tr.classList.contains("base-row");
-        return { id: tr.dataset.uid || null, is_base: base, name: base ? val("base_unit") : tr.querySelector(".u-name").value.trim(),
-                 factor: base ? 1 : tr.querySelector(".u-factor").value.trim(), barcode: tr.querySelector(".u-barcode").value.trim(),
-                 retail_price: tr.querySelector(".u-retail").value.trim(), wholesale_price: tr.querySelector(".u-whole").value.trim() || null };
-      });
-      const err = f.querySelector(".inv-form-error");
-      if (!val("name")) { err.textContent = "Enter the product name."; return; }
-      for (const u of units) {
-        if (!u.is_base && (!u.name || !(Number(u.factor) > 0))) { err.textContent = "Each pack needs a name and how many base units it contains."; return; }
-        if (u.retail_price === "" || !(Number(u.retail_price) >= 0)) { err.textContent = `Enter a retail price for ${u.name || "the base unit"}.`; return; }
-      }
-      const payload = {
-        id: p.id || null, name: val("name"), sku: val("sku"), category: val("category"), company: val("company"),
-        details: val("details"), weight: val("weight"), weight_unit: f.elements.weight_unit.value, base_unit: val("base_unit"),
-        reorder_level: val("reorder_level") || "0", vat_category: f.elements.vat_category.value,
-        allow_decimal: f.elements.allow_decimal.checked, track_expiry: f.elements.track_expiry.checked,
-        prescription_only: f.elements.prescription_only.checked, units
-      };
-      try {
-        await rpc("save_product", { p: payload });
-        pn.close(); await load();
-      } catch (ex) { err.textContent = Inv.isNetworkError(ex) ? "You are offline. Products can only be saved online." : errText(ex); }
-    };
-  }
-
-  // ---------- stock actions ----------
-  async function receive(p) {
-    const units = p.units.map(u => ({ value: u.id, label: `${u.name}${u.is_base ? "" : ` (${qty(u.factor)} ${p.base_unit})`}` }));
-    const big = [...p.units].sort((a, b) => b.factor - a.factor)[0];
-    const lastCost = Number(p.last_cost || 0);
-    const v = await Inv.form(`Receive stock — ${p.name}`, [
-      { name: "info", type: "info", html: `Branch: <b>${esc(Inv.branchName(Inv.branchId))}</b> · Now: ${esc(qty(p.quantity))} ${esc(p.base_unit)}` },
-      { name: "unit_id", label: "Received as", type: "select", options: units, value: big.id },
-      { name: "qty", label: "Quantity received", type: "number", step: "any", min: "0", required: true },
-      { name: "unit_cost", label: "Buying price per pack/unit received", type: "number", step: "0.01", min: "0", required: true,
-        value: lastCost ? (lastCost * big.factor).toFixed(2) : "" },
-      { name: "batch_no", label: "Batch / lot number", required: false },
-      { name: "expiry_date", label: "Expiry date", type: "date", required: !!p.track_expiry },
-      { name: "note", label: "Supplier / invoice number" },
-    ], { submit: "Receive", validate: x => (Number(x.qty) > 0 ? null : "Enter the quantity received.") });
-    if (!v) return;
-    try {
-      const r = await rpc("receive_stock", { p: { ...v, branch_id: Inv.branchId, product_id: p.id } });
-      await alert(`✅ Received.\nStock now: ${qty(r.quantity)} ${r.base_unit}\nAverage cost: ${money(r.avg_cost)} per ${r.base_unit}`);
-      await load();
-    } catch (e) { await alert("❌ " + errText(e)); }
-  }
-
-  async function adjust(p) {
-    const v = await Inv.form(`Stock take — ${p.name}`, [
-      { name: "info", type: "info", html: `System quantity: <b>${esc(qty(p.quantity))} ${esc(p.base_unit)}</b>${Inv.packBreakdown(p, p.quantity) ? " (" + esc(Inv.packBreakdown(p, p.quantity)) + ")" : ""}` },
-      { name: "qty", label: `Counted quantity (in ${p.base_unit})`, type: "number", step: p.allow_decimal ? "any" : "1", min: "0", value: qty(p.quantity), required: true },
-      { name: "reason", label: "Reason", required: true, placeholder: "e.g. stock take, damaged, theft" },
-    ], { submit: "Save Count" });
-    if (!v) return;
-    try { await rpc("adjust_stock", { p_branch: Inv.branchId, p_product: p.id, p_new_qty: Number(v.qty), p_reason: v.reason }); await load(); }
-    catch (e) { await alert("❌ " + errText(e)); }
-  }
+  // ---------- add / edit product, add stock, count stock (see stock_ui.js) ----------
+  // show the saved product straight away; the full list then updates in the background
+  const productForm = p => Inv.productWizard(p, { products, onSaved: saved => {
+    if (saved?.id) {
+      const i = products.findIndex(x => x.id === saved.id);
+      if (i >= 0) products[i] = { ...products[i], ...saved }; else products.unshift(saved);
+      render();
+    }
+    load();
+  } });
+  const receive = p => Inv.addStockDialog(p, load);
+  const adjust = p => Inv.countStockDialog(p, load);
+  window.importProducts = () => Inv.importProducts(products, load);
+  const sellOne = p => { sessionStorage.setItem("sellIds", JSON.stringify([p.id])); location.href = "Sell.html"; };
 
   async function batches(p) {
     const { data, error } = await sb.from("stock_batches").select("*").eq("product_id", p.id).eq("branch_id", Inv.branchId)
@@ -262,16 +164,50 @@
     catch (e) { await alert("❌ " + errText(e)); }
   }
 
+  // place an opened "More" menu next to its button, above everything else
+  document.addEventListener("toggle", e => {
+    const d = e.target;
+    if (!(d instanceof HTMLDetailsElement) || !d.classList.contains("more") || !d.open) return;
+    document.querySelectorAll("details.more[open]").forEach(o => { if (o !== d) o.open = false; });
+    const r = d.querySelector("summary").getBoundingClientRect(), m = d.querySelector(".more-menu");
+    m.classList.add("floating");
+    const h = m.offsetHeight || 200, w = m.offsetWidth || 190;
+    m.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + "px";
+    m.style.top = (r.bottom + 4 + h > innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4) + "px";
+  }, true);
+  window.addEventListener("scroll", () => document.querySelectorAll("details.more[open]").forEach(d => d.open = false), true);
+
   document.addEventListener("click", e => {
-    const b = e.target.closest("#stockTable button[data-act]");
+    // close any open "More" menu when clicking elsewhere or choosing an item
+    document.querySelectorAll("details.more[open]").forEach(d => { if (!d.contains(e.target) || e.target.closest(".more-menu button")) d.open = false; });
+    const tile = e.target.closest("#stockSummary [data-view]");
+    if (tile) { view = view === tile.dataset.view ? "" : tile.dataset.view; render(); return; }
+    const m = e.target.closest("#viewMode button[data-mode]");
+    if (m) { try { localStorage.setItem("inv_stock_mode", m.dataset.mode); } catch (_) {} render(); return; }
+    const b = e.target.closest("#stockTable button[data-act], #stockCards button[data-act]");
     if (!b) return;
     const p = products.find(x => x.id === Number(b.dataset.id));
     if (!p) return;
-    ({ edit: productForm, receive, adjust, batches, transfer, history, delete: remove })[b.dataset.act](p);
+    ({ edit: productForm, receive, adjust, batches, transfer, history, delete: remove, sell: sellOne })[b.dataset.act](p);
   });
 
-  window.toggleForm = () => productForm(null);
+  // "Add product": one by hand, or many from an Excel file
+  window.toggleForm = () => {
+    const pn = Inv.panel("Add products", `
+      <div class="add-choice">
+        <button type="button" class="choice" data-c="one"><i class="ti ti-square-plus" aria-hidden="true"></i><b>One product</b><span>Fill in a short form</span></button>
+        <button type="button" class="choice" data-c="many"><i class="ti ti-file-spreadsheet" aria-hidden="true"></i><b>Many products</b><span>From an Excel file</span></button>
+      </div>`);
+    pn.el.querySelector(".inv-dialog").classList.add("choice-dialog");
+    pn.el.querySelectorAll(".choice").forEach(b => b.onclick = () => {
+      pn.close();
+      b.dataset.c === "one" ? productForm(null) : Inv.importProducts(products, load);
+    });
+    setTimeout(() => pn.el.querySelector(".choice")?.focus(), 30);
+  };
   window.filterProducts = render;
+  // pressing Enter (for example after scanning a barcode) only searches, it never submits anything
+  $("searchInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); render(); } });
   window.sortProducts = render;
   window.proceedToSell = async function () {
     const ids = [...document.querySelectorAll(".sell-check:checked")].map(cb => Number(cb.value));
@@ -290,11 +226,9 @@
 
   (async () => {
     await Inv.requireAuth(["owner", "admin", "super_admin"]);
+    Inv.live(["stock"], load);
     $("branchLabel").textContent = Inv.branchName(Inv.branchId);
     if (!Inv.branchId) { await alert("Open a branch first in Settings."); location.href = "settings.html"; return; }
     await load();
-    sb.channel("stock-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "branch_stock", filter: `branch_id=eq.${Inv.branchId}` }, Inv.debounce(load, 600))
-      .subscribe();
   })();
 })();

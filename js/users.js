@@ -121,6 +121,7 @@
 
   (async () => {
     await Inv.requireAuth(["owner", "admin", "super_admin"]);
+    Inv.live(["staff", "settings"], () => { load(); if (Inv.isOwner()) loadAudit(); });
     $("role").innerHTML = rolesICanGive().map(r => `<option value="${r}">${esc(ROLE_LABEL[r])}</option>`).join("");
     $("branch").innerHTML = branchOptions(Inv.branchId);
     $("role").addEventListener("change", syncRole); syncRole();

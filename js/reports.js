@@ -238,6 +238,7 @@
 
   (async () => {
     await Inv.requireAuth(["user", "owner", "admin", "super_admin"]);
+    Inv.live(["sales"], () => load());
     const sel = $("branchFilter");
     if (Inv.isAdmin() && Inv.branches.length > 1) {
       sel.innerHTML = `<option value="">All branches</option>` + Inv.branches.map(b => `<option value="${b.id}">${esc(b.name)}${b.active ? "" : " (closed)"}</option>`).join("");
@@ -247,11 +248,6 @@
     }
     $("dateFrom").value = $("dateTo").value = Inv.today();
     await load();
-    const refresh = Inv.debounce(load, 800);
-    sb.channel("report-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "sales" }, refresh)
-      .on("postgres_changes", { event: "*", schema: "public", table: "sale_payments" }, refresh)
-      .subscribe();
-    document.addEventListener("inv:synced", refresh);
+    document.addEventListener("inv:synced", () => load());
   })();
 })();

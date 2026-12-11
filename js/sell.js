@@ -134,7 +134,25 @@
     return computeSale(lines, $("saleType").value, $("payment").value, $("amountPaid").value, Inv.business);
   }
 
+  // big payment buttons drive the (hidden) payment select
+  function syncPay() {
+    document.querySelectorAll("#payMethods button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === $("payment").value)));
+  }
+  $("payMethods").addEventListener("click", e => {
+    const b = e.target.closest("button[data-m]"); if (!b) return;
+    $("payment").value = b.dataset.m;
+    $("payment").dispatchEvent(new Event("change"));
+  });
+  // keyboard: F2 scan, F9 confirm, F10 confirm and print
+  document.addEventListener("keydown", e => {
+    if (document.querySelector(".inv-overlay, #inventra-modal-overlay")) return;
+    if (e.key === "F2")  { e.preventDefault(); $("scanInput").focus(); }
+    if (e.key === "F9")  { e.preventDefault(); window.handleSale(false); }
+    if (e.key === "F10") { e.preventDefault(); window.handleSale(true); }
+  });
+
   function updateTotals() {
+    syncPay();
     const method = $("payment").value;
     const r = current();
     document.querySelectorAll(".product-card").forEach((card, i) => {
@@ -157,8 +175,8 @@
     $("mpesaField").classList.toggle("hidden", method !== "Mpesa");
     $("debtorField").classList.toggle("hidden", !(r.balance > 0 && r.total > 0));
     $("rxField").classList.toggle("hidden", !r.needsPrescription);
-    $("amountLabel").textContent = { Cash: "Cash Received", Mpesa: "Amount Paid by M-Pesa",
-                                     Card: "Amount Paid by Card", Debt: "Deposit Paid Now in Cash" }[method];
+    $("amountLabel").textContent = { Cash: "Cash received", Mpesa: "Amount paid by M-Pesa",
+                                     Card: "Amount paid by card", Debt: "Deposit paid now in cash (optional)" }[method];
     $("formErrors").textContent = r.errors.join("\n");
     return r;
   }
@@ -334,21 +352,24 @@
     await Inv.requireAuth(["user", "owner", "admin", "super_admin"]);
     $("branchLabel").textContent = Inv.branchName(Inv.branchId);
     const productsReady = loadProducts();                  // runs at the same time as the M-Pesa check
-    rpc("get_mpesa_status", { p_branch: Inv.branchId }).then(st => {
+    const mpesaStatus = () => rpc("get_mpesa_status", { p_branch: Inv.branchId }).then(st => {
       mpesa = st || mpesa;
       $("mpesaPromptBtn").classList.toggle("hidden", !mpesa.active);
       $("mpesaPayTo").textContent = mpesa.pay_to ? `Customer pays to: ${mpesa.pay_to}` : "";
-      if (mpesa.require_confirmed) $("mpesaCodeHint").textContent = "(only payments received from Safaricom are accepted)";
+      $("mpesaCodeHint").textContent = mpesa.require_confirmed ? "(only payments received from Safaricom are accepted)" : "(fills in by itself when paid, or type it from the SMS)";
+    });
+    mpesaStatus().then(() => {
       loadUnused();
       setInterval(loadUnused, 5000);                        // new payments to the Till pop up within ~5 seconds
     }).catch(() => {});
+    Inv.live(["settings"], () => mpesaStatus().catch(() => {}));
     $("payment").addEventListener("change", () => { if ($("payment").value === "Mpesa") loadUnused(); });
     await productsReady;
     const ids = JSON.parse(sessionStorage.getItem("sellIds") || "[]");
     ids.map(prod).filter(p => p && Number(p.sellable) > 0).forEach(p => cart.push({ pid: p.id, uid: baseUnit(p).id, qty: "1", discount: "" }));
     renderCart(); booted = true;
     $("scanInput").focus();
-    const refresh = Inv.debounce(async () => { await loadProducts(); renderCart(); }, 600);
-    sb.channel("sell-stock").on("postgres_changes", { event: "*", schema: "public", table: "branch_stock", filter: `branch_id=eq.${Inv.branchId}` }, refresh).subscribe();
+    // new products, prices and stock (from this or any other device) appear without refreshing
+    Inv.live(["stock"], async () => { await loadProducts(); cart.length ? updateTotals() : renderCart(); });
   })();
 })();

@@ -1,309 +1,74 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard – Inventra</title>
   <link rel="preconnect" href="https://quhorqxtzhpuxeujgxfw.supabase.co" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-
-  <!-- ═══════════════════════════════════════════
-     PASTE THIS BLOCK INTO <head> OF EVERY PAGE
-     ═══════════════════════════════════════════ -->
-
-<link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#0f172a">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Inventra">
-<link rel="apple-touch-icon" href="./icons/icon-192.png">
-<script src="./modal.js"></script>
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js")
-        .then(r => console.log("✅ SW registered:", r.scope))
-        .catch(e => console.error("❌ SW failed:", e));
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#1B2A41">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Inventra">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.57.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="./css/app.css">
+  <script>try { if (localStorage.getItem("inv_sb_collapsed") === "1") document.documentElement.classList.add("sb-collapsed"); } catch (_) {}</script>
+  <script src="./modal.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault(); window._installPrompt = e;
+      document.querySelectorAll(".pwa-install-btn").forEach(b => b.style.display = "flex");
     });
-  }
-
-  window.addEventListener("beforeinstallprompt", e => {
-    e.preventDefault();
-    window._installPrompt = e;
-    document.querySelectorAll(".pwa-install-btn").forEach(btn => {
-      btn.style.display = "flex";
+    window.addEventListener("appinstalled", () => {
+      window._installPrompt = null;
+      document.querySelectorAll(".pwa-install-btn").forEach(b => b.style.display = "none");
     });
-  });
-
-  window.addEventListener("appinstalled", () => {
-    window._installPrompt = null;
-    document.querySelectorAll(".pwa-install-btn").forEach(btn => {
-      btn.style.display = "none";
-    });
-  });
-</script>
-
-<!-- ═══════════════════════════════════════════
-     END OF HEAD SNIPPET
-     ═══════════════════════════════════════════ -->
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>User Dashboard</title>
- 
-
-  <style>
-    *{
-      margin:0;
-      padding:0;
-      box-sizing:border-box;
-      font-family: Arial, sans-serif;
-    }
-
-    body{
-      background: linear-gradient(135deg, #e8fff1, #dff6ff);
-      min-height:100vh;
-      padding:20px;
-    }
-
-    
-
-    .dashboard-btn{
-      background:#007BFF;
-      color:white;
-      padding:12px 20px;
-      border-radius:8px;
-      text-decoration:none;
-      font-weight:bold;
-      transition:0.3s;
-      box-shadow:0 3px 8px rgba(0,0,0,0.15);
-    }
-
-    .dashboard-btn:hover{
-      background:#0056b3;
-      transform:translateY(-2px);
-    }
-
-    /* Header */
-    .header{
-      text-align:center;
-      margin-bottom:40px;
-    }
-
-    .header h1{
-      color:#1d7a3e;
-      font-size:3rem;
-      margin-bottom:10px;
-    }
-
-    .header p{
-      color:#555;
-      font-size:1.1rem;
-    }
-
-    
-    /* Top Info Bar */
-
-    .top-bar{
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      margin-bottom:30px;
-      flex-wrap:wrap;
-      gap:15px;
-    }
-
-    .welcome-box{
-      background:white;
-      padding:12px 18px;
-      border-radius:10px;
-      box-shadow:0 3px 10px rgba(0,0,0,0.08);
-      color:#333;
-      font-weight:bold;
-    }
-
-    .logout-btn{
-      background:#dc3545;
-      color:white;
-      padding:12px 18px;
-      border:none;
-      border-radius:10px;
-      font-weight:bold;
-      cursor:pointer;
-      transition:0.3s;
-      box-shadow:0 3px 10px rgba(0,0,0,0.1);
-    }
-
-    .logout-btn:hover{
-      background:#b52a37;
-      transform:translateY(-2px);
-    }
-
-
-    /* Menu Grid */
-    .menu{
-      display:grid;
-      grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));
-      gap:25px;
-      max-width:1100px;
-      margin:auto;
-    }
-
-    /* Cards */
-    .card{
-      background:white;
-      padding:30px 20px;
-      border-radius:18px;
-      text-align:center;
-      box-shadow:0 5px 15px rgba(0,0,0,0.08);
-      transition:0.3s ease;
-      cursor:pointer;
-      position:relative;
-      overflow:hidden;
-    }
-
-    .card::before{
-      content:"";
-      position:absolute;
-      top:0;
-      left:0;
-      width:100%;
-      height:6px;
-      background:#28a745;
-    }
-
-    .card:hover{
-      transform:translateY(-8px) scale(1.02);
-      box-shadow:0 10px 25px rgba(0,0,0,0.15);
-    }
-
-    .icon{
-      font-size:3rem;
-      margin-bottom:15px;
-    }
-
-    .card a{
-      text-decoration:none;
-      color:#222;
-      font-size:1.2rem;
-      font-weight:bold;
-      display:block;
-    }
-
-    .card p{
-      color:#666;
-      margin-top:10px;
-      font-size:0.95rem;
-    }
-
-    /* Different Card Colors */
-    .stock::before{
-      background:#007BFF;
-    }
-
-    .sales::before{
-      background:#28a745;
-    }
-
-    .debts::before{
-      background:#ff9800;
-    }
-
-    .sell::before{
-      background:#dc3545;
-    }
-
-    .logout::before{
-      background:#6c757d;
-    }
-
-    /* Responsive */
-    @media(max-width:600px){
-      .header h1{
-        font-size:2rem;
-      }
-
-      .card{
-        padding:25px 15px;
-      }
-      
-      .top-bar{
-        flex-direction:column;
-        align-items:stretch;
-      }
-
-      
-      .logout-btn{
-        width:100%;
-      }
-    }
-  </style>
-  <link rel="stylesheet" href="./css/inventra-extra.css">
+  </script>
 </head>
-<body>
-
- <!-- Top Bar -->
-
-  <div class="top-bar">
-
-    <div class="welcome-box">
-      👋 Welcome, User
-    </div>
-
-    <button id="logoutBtn" class="logout-btn">
-      🚪 Logout
-    </button>
-
+<body class="has-sidebar">
+<header class="mobile-bar">
+  <button type="button" onclick="toggleSidebar()" aria-label="Open menu"><i class="ti ti-menu-2"></i></button>
+  <span class="mb-title sidebar-logo-text">Inventra</span>
+</header>
+<aside class="sidebar" id="sidebar" aria-label="Main menu">
+  <div class="sb-brand">
+    <span class="sb-mark" aria-hidden="true">I</span>
+    <div class="sb-brand-text"><div class="sidebar-logo-text">Inventra</div><div class="sb-sub" id="sbSub"></div></div>
+    <button type="button" class="sb-collapse" onclick="collapseSidebar()" aria-label="Collapse menu" title="Collapse menu (Ctrl+B)"><i class="ti ti-layout-sidebar-left-collapse" aria-hidden="true"></i></button>
   </div>
-
-  <!-- Header -->
-  <div class="header">
-    <h1>User Dashboard</h1>
-    <p>Manage stock, sales, debts and daily operations easily.</p>
+  <div id="sidebarContext"></div>
+  <nav id="sidebarLinks"></nav>
+  <div class="sidebar-spacer"></div>
+  <div class="sb-user" id="sbUser"></div>
+  <a href="#" class="logout-link" title="Log out"><i class="ti ti-logout" aria-hidden="true"></i><span class="nav-label">Log out</span></a>
+</aside>
+<div class="sb-backdrop" onclick="toggleSidebar()"></div>
+<main class="main-content">
+  <div class="page-head">
+    <div><h1 class="welcome-box">Welcome</h1><p class="sub" id="dashSub"></p></div>
   </div>
-
-
-  <!-- Dashboard Cards -->
-  <div class="menu">
-
-    <div class="card stock">
-      <div class="icon">📦</div>
-      <a href="user_stock.html">View Stock</a>
-      <p>Check available products and quantities.</p>
-    </div>
-
-    <div class="card sell">
-      <div class="icon">🛒</div>
-      <a href="Sell.html">Sell Products</a>
-      <p>Start selling products quickly.</p>
-    </div>
-
-
-    <div class="card sales">
-      <div class="icon">📊</div>
-      <a href="sales_report.html">Sales Reports</a>
-      <p>Track daily and monthly sales reports.</p>
-    </div>
-
-    <div class="card debts">
-      <div class="icon">💰</div>
-      <a href="debts.html">Debts</a>
-      <p>Manage customer debt records.</p>
-    </div>
-
-    
-    <div class="card sales">
-      <div class="icon">🔑</div>
-      <a href="#" data-change-password>Change My Password</a>
-      <p>Update the password for your account.</p>
-    </div>
-
-    <div class="card logout">
-      <div class="icon">🚪</div>
-      <a href="#" data-logout>Logout</a>
-      <p>Exit the system securely.</p>
-    </div>
-
+  <div class="stats" id="todayStats">
+    <div class="stat"><h3>Sales today at this branch</h3><p id="tSales">–</p></div>
+    <div class="stat good"><h3>Collected today</h3><p id="tCollected">–</p></div>
+    <div class="stat"><h3>Receipts today</h3><p id="tCount">–</p></div>
   </div>
+  <div class="tiles">
+    <a class="tile primary" href="Sell.html"><i class="ti ti-shopping-cart"></i><div><b>Sell</b><span>Scan items and take payment</span></div></a>
+    <a class="tile" href="user_stock.html"><i class="ti ti-box"></i><div><b>Stock</b><span>What is available and at what price</span></div></a>
+    <a class="tile" href="debts.html"><i class="ti ti-coin"></i><div><b>Debts</b><span>Take a payment from a customer who owes</span></div></a>
+    <a class="tile" href="sales_report.html"><i class="ti ti-chart-bar"></i><div><b>Sales</b><span>Today's receipts and reprints</span></div></a>
+    <button type="button" class="tile" data-change-password><i class="ti ti-key"></i><div><b>Change my password</b><span>For your own account</span></div></button>
+  </div>
+  <button id="logoutBtn" class="hidden" type="button">Log out</button>
 
-  
+</main>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="./js/app.js"></script>
 <script src="./js/dashboard.js"></script>

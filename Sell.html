@@ -1,302 +1,138 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="preconnect" href="https://quhorqxtzhpuxeujgxfw.supabase.co" crossorigin>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-
-  <!-- ═══════════════════════════════════════════
-     PASTE THIS BLOCK INTO <head> OF EVERY PAGE
-     ═══════════════════════════════════════════ -->
-<link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#0f172a">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Inventra">
-<link rel="apple-touch-icon" href="./icons/icon-192.png">
-<script src="./modal.js"></script>
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js")
-        .then(r => console.log("✅ SW registered:", r.scope))
-        .catch(e => console.error("❌ SW failed:", e));
-    });
-  }
-  window.addEventListener("beforeinstallprompt", e => {
-    e.preventDefault();
-    window._installPrompt = e;
-    document.querySelectorAll(".pwa-install-btn").forEach(btn => {
-      btn.style.display = "flex";
-    });
-  });
-  window.addEventListener("appinstalled", () => {
-    window._installPrompt = null;
-    document.querySelectorAll(".pwa-install-btn").forEach(btn => {
-      btn.style.display = "none";
-    });
-  });
-</script>
-<!-- ═══════════════════════════════════════════
-     END OF HEAD SNIPPET
-     ═══════════════════════════════════════════ -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.57.0/dist/tabler-icons.min.css">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sell Products</title>
-  <style>
-    * { margin:0; padding:0; box-sizing:border-box; }
-    body {
-      font-family: Arial, sans-serif;
-      background: #f4f6f9;
-      color: #333;
+  <title>Sell – Inventra</title>
+  <link rel="preconnect" href="https://quhorqxtzhpuxeujgxfw.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#1B2A41">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Inventra">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.57.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="./css/app.css">
+  <script>try { if (localStorage.getItem("inv_sb_collapsed") === "1") document.documentElement.classList.add("sb-collapsed"); } catch (_) {}</script>
+  <script src="./modal.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
     }
-    h1 { text-align:center; margin-bottom:20px; padding-top:10px; }
-    .section {
-      background: #fff;
-      padding: 15px;
-      border-radius: 10px;
-      margin-bottom: 15px;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.08);
-    }
-    .section h3 { margin-bottom:10px; color:#007BFF; }
-    .product-card {
-      border: 1px solid #ddd;
-      border-radius: 8px;
-      padding: 15px;
-      margin-bottom: 15px;
-      background: #fafafa;
-    }
-    .low-stock { color:red; font-weight:bold; }
-    input, select {
-      width: 100%;
-      padding: 10px;
-      margin-top: 8px;
-      margin-bottom: 12px;
-      border: 1px solid #ccc;
-      border-radius: 6px;
-      font-size: 15px;
-    }
-    .btn {
-      width: 100%;
-      padding: 12px;
-      border: none;
-      border-radius: 6px;
-      font-size: 16px;
-      cursor: pointer;
-      margin-top: 10px;
-      transition: 0.3s;
-    }
-    .btn-sell  { background:#28a745; color:white; }
-    .btn-print { background:#ff9800; color:white; }
-    .btn-back  { background:#007BFF; color:white; }
-    .btn:hover { opacity:0.9; }
-    .summary { font-size:18px; margin-top:10px; }
-    .hidden  { display:none; }
-    #searchResults {
-      margin-top: 10px;
-      max-height: 250px;
-      overflow-y: auto;
-    }
-    .search-item {
-      padding: 10px;
-      background: #f1f1f1;
-      border-radius: 6px;
-      margin-bottom: 5px;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .search-item:hover { background:#dbeafe; }
-    @media(max-width:768px){ body{ padding:10px; } }
-    /* ── Sidebar ── */
-    .sidebar {
-      position: fixed;
-      top: 0; left: 0;
-      height: 100vh;
-      width: 64px;
-      background: #0f172a;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 12px 0;
-      gap: 4px;
-      z-index: 1000;
-      transition: width 0.25s ease;
-      overflow: hidden;
-    }
-    .sidebar.active {
-      width: 220px;
-      align-items: flex-start;
-      padding: 16px 12px;
-    }
-    .sidebar-logo {
-      width: 36px; height: 36px;
-      border-radius: 8px;
-      background: #1e293b;
-      display: flex; align-items: center; justify-content: center;
-      margin-bottom: 8px;
-      flex-shrink: 0;
-    }
-    .sidebar.active .sidebar-logo {
-      width: 100%; height: auto;
-      background: transparent; border-radius: 0;
-      flex-direction: row; gap: 10px;
-      padding: 8px 4px; margin-bottom: 4px;
-    }
-    .sidebar-logo i { font-size:20px; color:#60a5fa; }
-    .sidebar-logo-text {
-      display: none;
-      font-size: 15px; font-weight: 500;
-      color: #f1f5f9; white-space: nowrap;
-    }
-    .sidebar.active .sidebar-logo-text { display:block; }
-    .sidebar-divider {
-      width: 36px; height: 0.5px;
-      background: #1e293b;
-      margin: 4px 0 8px;
-      flex-shrink: 0;
-    }
-    .sidebar.active .sidebar-divider {
-      width: calc(100% - 8px);
-      margin: 4px 4px 8px;
-    }
-    .sidebar a {
-      width: 36px; height: 36px;
-      border-radius: 8px;
-      display: flex; align-items: center; justify-content: center;
-      text-decoration: none;
-      color: #94a3b8;
-      flex-shrink: 0;
-      transition: background 0.15s ease, color 0.15s ease;
-      gap: 10px;
-    }
-    .sidebar.active a {
-      width: 100%; height: auto;
-      padding: 10px 12px;
-      justify-content: flex-start;
-    }
-    .sidebar a i { font-size:18px; flex-shrink:0; }
-    .sidebar.active a i { font-size:17px; }
-    .sidebar a .nav-label { display:none; font-size:14px; white-space:nowrap; }
-    .sidebar.active a .nav-label { display:block; }
-    .sidebar a:hover { background:#1e293b; color:#e2e8f0; }
-    .sidebar a.active-link { background:#1e3a5f; color:#60a5fa; }
-    .sidebar a.logout-link { color:#f87171; margin-top:auto; }
-    .sidebar a.logout-link:hover { background:#2d1a1a; }
-    .sidebar-spacer { flex:1; }
-    .toggle-btn {
-      position: fixed;
-      top: 14px; left: 14px;
-      background: transparent;
-      color: #60a5fa;
-      border: none; padding: 8px;
-      cursor: pointer;
-      border-radius: 6px;
-      font-size: 20px;
-      z-index: 1002;
-      transition: background 0.15s;
-    }
-    .toggle-btn:hover { background:#1e293b; }
-    /* ── Main content ── */
-    .main-content {
-      margin-left: 64px;
-      padding: 15px;
-      transition: margin-left 0.25s ease;
-    }
-    .sidebar.active ~ .main-content { margin-left: 220px; }
-  </style>
-  <link rel="stylesheet" href="./css/inventra-extra.css">
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault(); window._installPrompt = e;
+      document.querySelectorAll(".pwa-install-btn").forEach(b => b.style.display = "flex");
+    });
+    window.addEventListener("appinstalled", () => {
+      window._installPrompt = null;
+      document.querySelectorAll(".pwa-install-btn").forEach(b => b.style.display = "none");
+    });
+  </script>
 </head>
-<body>
-<button class="toggle-btn" onclick="toggleSidebar()" aria-label="Toggle menu"><i class="ti ti-menu-2"></i></button>
-<div class="sidebar" id="sidebar">
-  <div class="sidebar-logo">
-    <i class="ti ti-package" aria-hidden="true"></i>
-    <span class="sidebar-logo-text">Inventra</span>
+<body class="has-sidebar">
+<header class="mobile-bar">
+  <button type="button" onclick="toggleSidebar()" aria-label="Open menu"><i class="ti ti-menu-2"></i></button>
+  <span class="mb-title sidebar-logo-text">Inventra</span>
+</header>
+<aside class="sidebar" id="sidebar" aria-label="Main menu">
+  <div class="sb-brand">
+    <span class="sb-mark" aria-hidden="true">I</span>
+    <div class="sb-brand-text"><div class="sidebar-logo-text">Inventra</div><div class="sb-sub" id="sbSub"></div></div>
+    <button type="button" class="sb-collapse" onclick="collapseSidebar()" aria-label="Collapse menu" title="Collapse menu (Ctrl+B)"><i class="ti ti-layout-sidebar-left-collapse" aria-hidden="true"></i></button>
   </div>
-  <div class="sidebar-divider"></div>
   <div id="sidebarContext"></div>
-  <div id="sidebarLinks"></div>
+  <nav id="sidebarLinks"></nav>
   <div class="sidebar-spacer"></div>
-  <div class="sidebar-divider"></div>
-  <a href="#" class="logout-link"><i class="ti ti-logout" aria-hidden="true"></i><span class="nav-label">Logout</span></a>
-</div>
+  <div class="sb-user" id="sbUser"></div>
+  <a href="#" class="logout-link" title="Log out"><i class="ti ti-logout" aria-hidden="true"></i><span class="nav-label">Log out</span></a>
+</aside>
+<div class="sb-backdrop" onclick="toggleSidebar()"></div>
+<main class="main-content">
+  <div class="page-head">
+    <div><h1>Sell</h1><p class="sub"><span class="branch-tag" id="branchLabel"></span> <span class="kbd">F2</span> scan &nbsp; <span class="kbd">F9</span> confirm &nbsp; <span class="kbd">F10</span> confirm and print</p></div>
+    <div class="page-actions"><button class="btn btn-ghost" onclick="goBack()"><i class="ti ti-arrow-left"></i>Back to stock</button></div>
+  </div>
 
-<div class="main-content">
-  <h1>🛒 Sell <small class="branch-tag" id="branchLabel"></small></h1>
-  <div class="section">
-    <h3>Scan or type a barcode / product code</h3>
-    <input type="text" id="scanInput" placeholder="Scan barcode here and press Enter" autocomplete="off" class="scan-input">
-    <h3>Or search</h3>
-    <input type="text" id="searchProduct" placeholder="Search product name, code or category..." autocomplete="off">
-    <div id="searchResults"></div>
+  <div class="till">
+    <section class="till-main">
+      <div class="panel">
+        <div class="scan-box">
+          <div class="search-field"><i class="ti ti-barcode"></i>
+            <input type="text" id="scanInput" class="scan-input" placeholder="Scan a barcode or type a product code, then press Enter" autocomplete="off" aria-label="Scan barcode"></div>
+        </div>
+        <div class="search-field" style="margin-top:10px"><i class="ti ti-search"></i>
+          <input type="search" id="searchProduct" placeholder="Or search by product name or category" autocomplete="off" aria-label="Search products"></div>
+        <div id="searchResults"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Items</h2></div>
+        <div id="sellContainer"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Customer</h2></div>
+        <div class="form-grid">
+          <div class="field"><label for="customerName">Customer name</label><input type="text" id="customerName" placeholder="Optional" maxlength="120"></div>
+          <div class="field"><label for="saleType">Price list</label>
+            <select id="saleType"><option value="Retail">Retail</option><option value="Wholesale">Wholesale</option></select></div>
+          <div class="field full hidden" id="wholesaleField"><label for="wholesaleShop">Wholesale customer or shop</label><input type="text" id="wholesaleShop" maxlength="120"></div>
+        </div>
+        <div id="rxField" class="hidden rx-box">
+          <div class="form-grid">
+            <div class="field"><label for="rxRef">Prescription number (required for Rx items)</label><input type="text" id="rxRef" maxlength="60"></div>
+            <div class="field"><label for="rxPrescriber">Prescriber or clinic</label><input type="text" id="rxPrescriber" maxlength="120"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="till-side">
+      <div class="receipt">
+        <div class="receipt-label">Total to pay</div>
+        <div class="receipt-total" id="grandTotal">0.00</div>
+        <p class="summary"><strong>Subtotal</strong> <span id="subTotal">0</span></p>
+        <p class="summary"><strong>Discounts</strong> <span id="discTotal">0</span></p>
+        <p class="summary hidden" id="vatRow"><strong>VAT included</strong> <span id="vatTotal">0</span></p>
+        <p class="summary"><strong>Paid now</strong> <span id="paidNow">0</span></p>
+        <p class="summary change" id="changeRow"><strong>Change to give</strong> <span id="change">0</span></p>
+        <p class="summary balance"><strong>Balance owed</strong> <span id="balance">0</span></p>
+      </div>
+      <div class="panel">
+        <div class="pay-methods" id="payMethods" role="group" aria-label="Payment method">
+          <button type="button" data-m="Cash">Cash</button><button type="button" data-m="Mpesa">M-Pesa</button>
+          <button type="button" data-m="Card">Card</button><button type="button" data-m="Debt">Debt</button>
+        </div>
+        <select id="payment" class="hidden" aria-hidden="true">
+          <option value="Cash">Cash</option><option value="Mpesa">M-Pesa</option><option value="Card">Card</option><option value="Debt">Debt (pay later)</option>
+        </select>
+        <div id="mpesaField" class="hidden">
+          <p class="hint" id="mpesaPayTo"></p>
+          <div class="field"><label for="mpesaPhone">Customer phone number</label><input type="tel" id="mpesaPhone" placeholder="07XXXXXXXX"></div>
+          <button type="button" class="btn btn-primary btn-block" id="mpesaPromptBtn" onclick="triggerMpesaPrompt()"><i class="ti ti-device-mobile-message"></i>Send M-Pesa prompt</button>
+          <div id="mpesaStatus" class="mpesa-status hidden"></div>
+          <div id="mpesaUnused" class="hidden"></div>
+          <div class="field" style="margin-top:10px"><label for="mpesaCode">M-Pesa code <small id="mpesaCodeHint">(fills in by itself when paid, or type it from the SMS)</small></label>
+            <input type="text" id="mpesaCode" placeholder="e.g. SKL3ABCD12" maxlength="12" style="text-transform:uppercase"></div>
+        </div>
+        <div class="field"><label for="amountPaid" id="amountLabel">Cash received</label>
+          <div style="display:flex;gap:8px"><input type="number" id="amountPaid" min="0" step="0.01" placeholder="0.00" inputmode="decimal">
+          <button type="button" class="btn btn-secondary" id="payFullBtn">Exact</button></div></div>
+        <div id="debtorField" class="hidden">
+          <div class="field"><label for="debtorName">Debtor name (required for any balance)</label><input type="text" id="debtorName" maxlength="120"></div>
+          <div class="field"><label for="debtorPhone">Debtor phone</label><input type="tel" id="debtorPhone" placeholder="07XXXXXXXX"></div>
+        </div>
+        <div id="formErrors" class="form-errors"></div>
+        <div class="till-actions" style="margin-top:10px">
+          <button class="btn btn-sell btn-lg" onclick="handleSale(false)"><i class="ti ti-check"></i>Confirm sale</button>
+          <button class="btn btn-print" onclick="handleSale(true)"><i class="ti ti-printer"></i>Confirm and print receipt</button>
+        </div>
+      </div>
+    </aside>
   </div>
-  <div class="section">
-    <h3>Items</h3>
-    <div id="sellContainer"></div>
-  </div>
-  <div class="section">
-    <h3>Customer</h3>
-    <label>Customer Name</label>
-    <input type="text" id="customerName" placeholder="N/A" maxlength="120">
-    <label>Sale Type</label>
-    <select id="saleType"><option value="Retail">Retail</option><option value="Wholesale">Wholesale</option></select>
-    <div id="wholesaleField" class="hidden">
-      <label>Wholesale customer / shop name</label>
-      <input type="text" id="wholesaleShop" maxlength="120">
-    </div>
-    <div id="rxField" class="hidden rx-box">
-      <label>Prescription number * <small>(required for Rx items)</small></label>
-      <input type="text" id="rxRef" maxlength="60">
-      <label>Prescriber / clinic</label>
-      <input type="text" id="rxPrescriber" maxlength="120">
-    </div>
-  </div>
-  <div class="section">
-    <h3>Payment</h3>
-    <label>Payment Method</label>
-    <select id="payment">
-      <option value="Cash">Cash</option><option value="Mpesa">M-Pesa</option><option value="Card">Card</option><option value="Debt">Debt (pay later)</option>
-    </select>
-    <div id="mpesaField" class="hidden">
-      <p class="hint" id="mpesaPayTo"></p>
-      <label>Customer Phone Number</label>
-      <input type="tel" id="mpesaPhone" placeholder="07XXXXXXXX">
-      <button type="button" class="btn" id="mpesaPromptBtn" style="background:#28a745;color:white;margin-top:10px;" onclick="triggerMpesaPrompt()">📲 Send M-Pesa Prompt</button>
-      <div id="mpesaStatus" class="mpesa-status hidden"></div>
-      <div id="mpesaUnused" class="hidden"></div>
-      <label>M-Pesa Transaction Code <small id="mpesaCodeHint">(filled in automatically when the prompt is paid, or type it from the SMS)</small></label>
-      <input type="text" id="mpesaCode" placeholder="e.g. SKL3ABCD12" maxlength="12" style="text-transform:uppercase">
-    </div>
-    <label id="amountLabel">Cash Received</label>
-    <input type="number" id="amountPaid" min="0" step="0.01" placeholder="0">
-    <button type="button" class="btn" id="payFullBtn" style="background:#0f766e;color:#fff;margin-top:8px;">Paid in full</button>
-    <div id="debtorField" class="hidden">
-      <label>Debtor Name <small>(required for any unpaid balance)</small></label>
-      <input type="text" id="debtorName" maxlength="120">
-      <label>Debtor Phone</label>
-      <input type="tel" id="debtorPhone" placeholder="07XXXXXXXX">
-    </div>
-  </div>
-  <div class="section">
-    <h3>Summary</h3>
-    <p class="summary"><strong>Subtotal:</strong> <span id="subTotal">0</span></p>
-    <p class="summary"><strong>Discounts:</strong> <span id="discTotal">0</span></p>
-    <p class="summary"><strong>Total:</strong> <span id="grandTotal">0</span></p>
-    <p class="summary hidden" id="vatRow"><strong>VAT included:</strong> <span id="vatTotal">0</span></p>
-    <p class="summary"><strong>Paid now:</strong> <span id="paidNow">0</span></p>
-    <p class="summary" id="changeRow"><strong>Change to give:</strong> <span id="change">0</span></p>
-    <p class="summary"><strong>Balance (debt):</strong> <span id="balance">0</span></p>
-    <div id="formErrors" class="form-errors"></div>
-  </div>
-  <div class="section">
-    <button class="btn btn-sell"  onclick="handleSale(false)">✅ Confirm Sale</button>
-    <button class="btn btn-print" onclick="handleSale(true)">🧾 Confirm & Print</button>
-    <button class="btn btn-back"  onclick="goBack()">⬅ Back to Stock</button>
-  </div>
-</div>
+
+</main>
 <div id="payToasts" class="pay-toasts" aria-live="polite"></div>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="./js/app.js"></script>
 <script src="./js/calc.js"></script>

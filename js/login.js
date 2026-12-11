@@ -13,13 +13,15 @@
   async function goHome() {
     const p = await Inv.loadProfile();
     if (!p) return false;
+    // Signed up but the business form was never completed (e.g. the confirmation link opened the wrong page):
+    // finish registering instead of showing "not active".
+    if (!p.business_id && p.role !== "super_admin") { location.replace("register.html"); return true; }
     if (!p.active) {
       await sb.auth.signOut();
       show("❌ Your account is not active yet. Ask your manager to activate it.");
       return false;
     }
     if (p.role === "super_admin") { location.replace(p.business_id ? "admin_dashboard.html" : "platform.html"); return true; }
-    if (!p.business_id) { location.replace("register.html"); return true; }     // signed up, business not registered yet
     const st = p.business?.status;
     if (st !== "active") {
       await sb.auth.signOut();

@@ -122,13 +122,9 @@
 
   (async () => {
     await Inv.requireAuth(["user", "owner", "admin", "super_admin"]);
+    Inv.live(["sales"], () => load());
     $("backBtn").href = Inv.isAdmin() ? "Stock.html" : "user_stock.html";
     await load();
-    const refresh = Inv.debounce(load, 600);
-    sb.channel("debts-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "sales" }, refresh)
-      .on("postgres_changes", { event: "*", schema: "public", table: "sale_payments" }, refresh)
-      .subscribe();
-    document.addEventListener("inv:synced", refresh);
+    document.addEventListener("inv:synced", () => load());
   })();
 })();
