@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="preconnect" href="https://quhorqxtzhpuxeujgxfw.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+
   <!-- ═══════════════════════════════════════════
      PASTE THIS BLOCK INTO <head> OF EVERY PAGE
      ═══════════════════════════════════════════ -->
@@ -254,6 +257,7 @@
 
   <div class="header">
     <h1>Inventra Dashboard</h1>
+    <div id="alerts" class="summary-chips"></div>
     <p>Manage your stock, users, reports and daily business operations.</p>
   </div>
 
@@ -291,10 +295,22 @@
       <p>Process sales and generate receipts quickly.</p>
     </div>
 
-    <div class="card users super-only hidden">
+    <div class="card stock">
+      <div class="icon">⚙</div>
+      <a href="settings.html">Business & Branches</a>
+      <p>Business details, receipts, VAT and branches.</p>
+    </div>
+
+    <div class="card users owner-only hidden">
       <div class="icon">🛡</div>
       <a href="manage_user.html#activity">Activity Log</a>
-      <p>Super admin: see who did what, and when.</p>
+      <p>See who did what, and when.</p>
+    </div>
+
+    <div class="card users super-only hidden">
+      <div class="icon">🏢</div>
+      <a href="platform.html">Platform</a>
+      <p>Approve and manage all businesses.</p>
     </div>
 
     <div class="card report">

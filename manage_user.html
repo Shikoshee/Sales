@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="preconnect" href="https://quhorqxtzhpuxeujgxfw.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+
   <!-- ═══════════════════════════════════════════
      PASTE THIS BLOCK INTO <head> OF EVERY PAGE
      ═══════════════════════════════════════════ -->
@@ -41,7 +44,7 @@
 <!-- ═══════════════════════════════════════════
      END OF HEAD SNIPPET
      ═══════════════════════════════════════════ -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.57.0/dist/tabler-icons.min.css">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Manage Users - Inventra</title>
@@ -264,71 +267,45 @@
   <link rel="stylesheet" href="./css/inventra-extra.css">
 </head>
 <body>
-<!-- Toggle Button -->
-<button class="toggle-btn" onclick="toggleSidebar()" aria-label="Toggle menu">
-  <i class="ti ti-menu-2"></i>
-</button>
-<!-- Sidebar (links are built from the logged-in user's role) -->
+<button class="toggle-btn" onclick="toggleSidebar()" aria-label="Toggle menu"><i class="ti ti-menu-2"></i></button>
 <div class="sidebar" id="sidebar">
   <div class="sidebar-logo">
     <i class="ti ti-package" aria-hidden="true"></i>
     <span class="sidebar-logo-text">Inventra</span>
   </div>
   <div class="sidebar-divider"></div>
+  <div id="sidebarContext"></div>
   <div id="sidebarLinks"></div>
   <div class="sidebar-spacer"></div>
   <div class="sidebar-divider"></div>
-  <a href="#" class="logout-link">
-    <i class="ti ti-logout" aria-hidden="true"></i>
-    <span class="nav-label">Logout</span>
-  </a>
+  <a href="#" class="logout-link"><i class="ti ti-logout" aria-hidden="true"></i><span class="nav-label">Logout</span></a>
 </div>
 
 <div class="main-content">
   <div class="container">
-    <h2>Create New User</h2>
+    <h2>Add Staff Member</h2>
     <div class="msg" id="msg"></div>
     <form id="createUserForm" onsubmit="return createUser(event)">
-      <div class="form-group">
-        <label for="fullName">Full Name:</label>
-        <input type="text" id="fullName" required maxlength="120">
-      </div>
-      <div class="form-group">
-        <label for="email">Email (used to log in):</label>
-        <input type="email" id="email" required>
-      </div>
-      <div class="form-group">
-        <label for="password">Password (min. 8 characters):</label>
-        <input type="password" id="password" required minlength="8" autocomplete="new-password">
-      </div>
-      <div class="form-group">
-        <label for="confirm_password">Confirm Password:</label>
-        <input type="password" id="confirm_password" required autocomplete="new-password">
-        <small id="errorMsg" class="error"></small>
-      </div>
-      <div class="form-group">
-        <label for="role">Role:</label>
-        <select id="role" required>
-          <option value="user">User (cashier)</option>
-        </select>
-      </div>
-      <button type="submit" class="btn">Create User</button>
+      <div class="form-group"><label for="fullName">Full Name:</label><input type="text" id="fullName" required maxlength="120"></div>
+      <div class="form-group"><label for="email">Email (used to log in):</label><input type="email" id="email" required></div>
+      <div class="form-group"><label for="password">Password (min. 8 characters):</label><input type="password" id="password" required minlength="8" autocomplete="new-password"></div>
+      <div class="form-group"><label for="confirm_password">Confirm Password:</label><input type="password" id="confirm_password" required autocomplete="new-password"><small id="errorMsg" class="error"></small></div>
+      <div class="form-group"><label for="role">Role:</label><select id="role" required></select></div>
+      <div class="form-group" id="branchGroup"><label for="branch">Works at branch:</label><select id="branch"></select></div>
+      <button type="submit" class="btn">Create Account</button>
     </form>
   </div>
   <div class="user-list">
-    <h2>Existing Users</h2>
+    <h2>Staff</h2>
     <table id="userTable">
-      <thead><tr><th>Name / Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
-      <tbody id="userTableBody"><tr><td colspan="4">Loading…</td></tr></tbody>
+      <thead><tr><th>Name / Email</th><th>Role</th><th>Branch</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody id="userTableBody"><tr><td colspan="5">Loading…</td></tr></tbody>
     </table>
-    <p class="hint">Accounts are deactivated rather than deleted so their past sales stay linked to them.</p>
+    <p class="hint">Owner: everything. Manager: products, stock, prices, cashiers, reports. Cashier: sells at one branch. Accounts are deactivated, not deleted, so past sales stay linked.</p>
   </div>
   <div class="user-list hidden" id="auditSection">
-    <h2>🛡 Activity Log <small style="font-size:14px;color:#64748b">(super admin only)</small></h2>
-    <table class="audit-table">
-      <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Details</th></tr></thead>
-      <tbody id="auditBody"></tbody>
-    </table>
+    <h2>🛡 Activity Log</h2>
+    <table class="audit-table"><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Details</th></tr></thead><tbody id="auditBody"></tbody></table>
   </div>
 </div>
 

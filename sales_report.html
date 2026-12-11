@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="preconnect" href="https://quhorqxtzhpuxeujgxfw.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+
   <!-- ═══════════════════════════════════════════
      PASTE THIS BLOCK INTO <head> OF EVERY PAGE
      ═══════════════════════════════════════════ -->
@@ -41,11 +44,10 @@
 <!-- ═══════════════════════════════════════════
      END OF HEAD SNIPPET
      ═══════════════════════════════════════════ -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.57.0/dist/tabler-icons.min.css">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sales Report</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
   
   <style>
@@ -232,52 +234,41 @@
   <link rel="stylesheet" href="./css/inventra-extra.css">
 </head>
 <body>
-<!-- Toggle Button -->
-<button class="toggle-btn" onclick="toggleSidebar()" aria-label="Toggle menu">
-  <i class="ti ti-menu-2"></i>
-</button>
-<!-- Sidebar (links are built from the logged-in user's role) -->
+<button class="toggle-btn" onclick="toggleSidebar()" aria-label="Toggle menu"><i class="ti ti-menu-2"></i></button>
 <div class="sidebar" id="sidebar">
   <div class="sidebar-logo">
     <i class="ti ti-package" aria-hidden="true"></i>
     <span class="sidebar-logo-text">Inventra</span>
   </div>
   <div class="sidebar-divider"></div>
+  <div id="sidebarContext"></div>
   <div id="sidebarLinks"></div>
   <div class="sidebar-spacer"></div>
   <div class="sidebar-divider"></div>
-  <a href="#" class="logout-link">
-    <i class="ti ti-logout" aria-hidden="true"></i>
-    <span class="nav-label">Logout</span>
-  </a>
+  <a href="#" class="logout-link"><i class="ti ti-logout" aria-hidden="true"></i><span class="nav-label">Logout</span></a>
 </div>
 
 <div class="main-content">
   <h1>📊 Sales Report <small id="periodLabel" style="font-size:16px;color:#64748b"></small></h1>
   <div class="top-actions">
-    <button class="btn btn-backup" onclick="exportCSV()">🧾 Export to Excel (CSV)</button>
-    <button class="btn btn-pdf"    onclick="downloadPDF()">📄 Download PDF</button>
+    <button class="btn btn-backup" onclick="exportCSV()">🧾 Export (CSV)</button>
+    <button class="btn btn-pdf" onclick="downloadPDF()">📄 Download PDF</button>
   </div>
   <div class="section">
     <div class="filters">
       <div class="date-range">
         <label>From <input type="date" id="dateFrom"></label>
         <label>To <input type="date" id="dateTo"></label>
+        <label>Branch <select id="branchFilter"></select></label>
       </div>
-      <input type="text" id="searchInput" placeholder="Search receipt, product, customer...">
+      <input type="text" id="searchInput" placeholder="Search receipt, product, customer, prescription...">
       <select id="paymentFilter">
-        <option value="">All Payments</option>
-        <option value="Cash">Cash</option>
-        <option value="Mpesa">Mpesa</option>
-        <option value="Card">Card</option>
-        <option value="Debt">Debt</option>
+        <option value="">All Payments</option><option value="Cash">Cash</option><option value="Mpesa">M-Pesa</option>
+        <option value="Card">Card</option><option value="Debt">Debt</option>
       </select>
       <select id="statusFilter">
-        <option value="">All Status</option>
-        <option value="PAID">PAID</option>
-        <option value="PARTIAL">PARTIAL</option>
-        <option value="UNPAID">UNPAID</option>
-        <option value="VOID">VOID</option>
+        <option value="">All Status</option><option value="PAID">PAID</option><option value="PARTIAL">PARTIAL</option>
+        <option value="UNPAID">UNPAID</option><option value="VOID">VOID</option>
       </select>
     </div>
     <div class="period-btns">
@@ -288,36 +279,29 @@
   </div>
   <div class="section">
     <div class="summary-grid">
-      <div class="card"><h3>Total Sales</h3><p id="totalSales">Ksh 0.00</p></div>
-      <div class="card"><h3>Cash Collected</h3><p id="totalPaid">Ksh 0.00</p></div>
-      <div class="card"><h3>Outstanding Debt (all dates)</h3><p id="totalDebt">Ksh 0.00</p></div>
+      <div class="card"><h3>Total Sales</h3><p id="totalSales">0</p></div>
+      <div class="card"><h3>Cash Collected</h3><p id="totalPaid">0</p></div>
+      <div class="card"><h3>Outstanding Debt (all dates)</h3><p id="totalDebt">0</p></div>
       <div class="card"><h3>Receipts</h3><p id="totalTransactions">0</p></div>
-      <div class="card hidden" id="profitCard"><h3>Gross Profit</h3><p id="totalProfit">Ksh 0.00</p></div>
+      <div class="card hidden" id="vatCard"><h3>VAT in Sales</h3><p id="totalVat">0</p></div>
+      <div class="card hidden" id="profitCard"><h3>Gross Profit</h3><p id="totalProfit">0</p></div>
     </div>
     <div id="methodBreakdown"></div>
-    <p class="hint">Total Sales = receipts made in the period. Cash Collected = money received in the period, including debt repayments. Voided sales are excluded.</p>
+    <p class="hint">Total Sales = receipts made in the period. Cash Collected = money received in the period, including debt repayments. Gross profit uses the actual cost of the batches sold. Voided sales are excluded.</p>
   </div>
-  <div class="section">
-    <h2>📅 Daily Summary</h2>
-    <div id="dailySummary"></div>
-  </div>
+  <div class="section"><h2>📅 Daily Summary</h2><div id="dailySummary"></div></div>
+  <div class="section"><h2>🏆 Top Products</h2><div id="topProducts"></div></div>
   <div class="section">
     <div class="table-container">
       <table>
-        <thead>
-          <tr>
-            <th>Receipt</th><th>Products</th><th>Customer</th>
-            <th>Qty</th><th>Total</th><th>Paid</th><th>Balance</th>
-            <th>Payment</th><th>Status</th><th>Date</th><th>Action</th>
-          </tr>
-        </thead>
-        <tbody id="salesTableBody"><tr><td colspan="11" class="no-data">Loading…</td></tr></tbody>
+        <thead><tr><th>Receipt</th><th>Items</th><th>Customer</th><th>Total</th><th>Paid</th><th>Balance</th>
+          <th>Payment</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+        <tbody id="salesTableBody"><tr><td colspan="10" class="no-data">Loading…</td></tr></tbody>
       </table>
     </div>
   </div>
   <button class="btn btn-back" onclick="goBack()">⬅ Back</button>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="./js/app.js"></script>

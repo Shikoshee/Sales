@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="preconnect" href="https://quhorqxtzhpuxeujgxfw.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+
   <!-- ═══════════════════════════════════════════
      PASTE THIS BLOCK INTO <head> OF EVERY PAGE
      ═══════════════════════════════════════════ -->
@@ -37,7 +40,7 @@
 <!-- ═══════════════════════════════════════════
      END OF HEAD SNIPPET
      ═══════════════════════════════════════════ -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.57.0/dist/tabler-icons.min.css">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Stock - User View</title>
@@ -221,51 +224,39 @@
   <link rel="stylesheet" href="./css/inventra-extra.css">
 </head>
 <body>
-<!-- Toggle Button -->
-<button class="toggle-btn" onclick="toggleSidebar()" aria-label="Toggle menu">
-  <i class="ti ti-menu-2"></i>
-</button>
-<!-- Sidebar (links are built from the logged-in user's role) -->
+<button class="toggle-btn" onclick="toggleSidebar()" aria-label="Toggle menu"><i class="ti ti-menu-2"></i></button>
 <div class="sidebar" id="sidebar">
   <div class="sidebar-logo">
     <i class="ti ti-package" aria-hidden="true"></i>
     <span class="sidebar-logo-text">Inventra</span>
   </div>
   <div class="sidebar-divider"></div>
+  <div id="sidebarContext"></div>
   <div id="sidebarLinks"></div>
   <div class="sidebar-spacer"></div>
   <div class="sidebar-divider"></div>
-  <a href="#" class="logout-link">
-    <i class="ti ti-logout" aria-hidden="true"></i>
-    <span class="nav-label">Logout</span>
-  </a>
+  <a href="#" class="logout-link"><i class="ti ti-logout" aria-hidden="true"></i><span class="nav-label">Logout</span></a>
 </div>
 
 <div class="main-content">
-  <h1>📦 Stock </h1>
+  <h1>📦 Stock <small class="branch-tag" id="branchLabel"></small></h1>
   <div class="top-bar">
     <div class="search-bar">
-      <input type="text" id="searchInput" placeholder="Search by product name..." oninput="filterProducts()">
+      <input type="text" id="searchInput" placeholder="Search name, code or barcode..." oninput="filterProducts()">
     </div>
-    <div class="sort-bar">
-      <label for="sortOption"><strong>Sort by:</strong></label>
-      <select id="sortOption" onchange="sortProducts()">
-        <option value="">-- Select --</option>
-        <option value="alphabetical">Alphabetical (A–Z)</option>
-        <option value="quantity">Quantity (Lowest → Highest)</option>
-        <option value="expiry">Expiry Date (Earliest First)</option>
-      </select>
-    </div>
+    <div class="sort-bar"><select id="sortOption" onchange="sortProducts()">
+        <option value="">Name (A–Z)</option>
+        <option value="quantity">Quantity (lowest first)</option>
+        <option value="expiry">Expiry (earliest first)</option>
+        <option value="category">Category</option>
+      </select></div>
   </div>
+  <div class="table-scroll">
   <table id="stockTable">
-    <thead>
-      <tr>
-        <th>Select</th><th>Product Name</th><th>Wholesale Price</th><th>Retail Price</th><th>Weight</th>
-        <th>Company</th><th>Category</th><th>Details</th><th>Quantity</th><th>Expiry Date</th>
-      </tr>
-    </thead>
-    <tbody><tr><td colspan="10">Loading…</td></tr></tbody>
+    <thead><tr><th>Sell</th><th>Product</th><th>Code</th><th>Units & prices</th><th>In stock</th><th>Next expiry</th><th></th></tr></thead>
+    <tbody><tr><td colspan="7">Loading…</td></tr></tbody>
   </table>
+  </div>
   <div class="btn-container" style="margin-top:15px;">
     <button class="btn btn-sell" onclick="proceedToSell()">Proceed to Sell</button>
   </div>

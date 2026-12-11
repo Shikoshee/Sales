@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="preconnect" href="https://quhorqxtzhpuxeujgxfw.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+
   <!-- ═══════════════════════════════════════════
      PASTE THIS BLOCK INTO <head> OF EVERY PAGE
      ═══════════════════════════════════════════ -->
@@ -37,7 +40,7 @@
 <!-- ═══════════════════════════════════════════
      END OF HEAD SNIPPET
      ═══════════════════════════════════════════ -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.57.0/dist/tabler-icons.min.css">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Stock Taking System</title>
@@ -252,81 +255,57 @@
   <link rel="stylesheet" href="./css/inventra-extra.css">
 </head>
 <body>
-<!-- Toggle Button -->
-<button class="toggle-btn" onclick="toggleSidebar()" aria-label="Toggle menu">
-  <i class="ti ti-menu-2"></i>
-</button>
-<!-- Sidebar (links are built from the logged-in user's role) -->
+<button class="toggle-btn" onclick="toggleSidebar()" aria-label="Toggle menu"><i class="ti ti-menu-2"></i></button>
 <div class="sidebar" id="sidebar">
   <div class="sidebar-logo">
     <i class="ti ti-package" aria-hidden="true"></i>
     <span class="sidebar-logo-text">Inventra</span>
   </div>
   <div class="sidebar-divider"></div>
+  <div id="sidebarContext"></div>
   <div id="sidebarLinks"></div>
   <div class="sidebar-spacer"></div>
   <div class="sidebar-divider"></div>
-  <a href="#" class="logout-link">
-    <i class="ti ti-logout" aria-hidden="true"></i>
-    <span class="nav-label">Logout</span>
-  </a>
+  <a href="#" class="logout-link"><i class="ti ti-logout" aria-hidden="true"></i><span class="nav-label">Logout</span></a>
 </div>
 
 <div class="main-content">
-  <h1>Stock Taking System</h1>
+  <h1>📦 Stock <small class="branch-tag" id="branchLabel"></small></h1>
   <div class="btn-container">
     <button class="btn btn-add" onclick="toggleForm()">➕ Add Product</button>
-    <button class="btn btn-export" onclick="exportProducts()">🧾 Export to Excel (CSV)</button>
+    <button class="btn btn-export" onclick="exportProducts()">🧾 Export (CSV)</button>
   </div>
-  <p class="hint">Quantities change only through sales, <b>Receive</b> (goods delivered) or <b>Adjust</b> (stock take / damage), so every change is recorded.</p>
-  <div id="formContainer" class="form-container hidden">
-    <input type="text"    id="productName"    placeholder="Product Name" maxlength="120">
-    <input type="number"  id="buyingPrice"    placeholder="Buying Price (per unit)" min="0" step="0.01">
-    <input type="number"  id="wholesalePrice" placeholder="Wholesale Price (optional)" min="0" step="0.01">
-    <input type="number"  id="retailPrice"    placeholder="Retail Price" min="0" step="0.01">
-    <div class="weight-group">
-      <input type="number" id="weight" placeholder="Weight / Size" min="0" step="any">
-      <select id="weightUnit">
-        <option value="">Select Unit</option>
-        <option value="g">Grams (g)</option>
-        <option value="kg">Kilograms (kg)</option>
-        <option value="ml">Millilitres (ml)</option>
-        <option value="l">Litres (L)</option>
-        <option value="pcs">Pieces</option>
-        <option value="packs">Packs</option>
-      </select>
-    </div>
-    <input type="text"   id="company"    placeholder="Company" maxlength="120">
-    <input type="text"   id="category"   placeholder="Category" maxlength="120">
-    <input type="text"   id="details"    placeholder="Details" maxlength="300">
-    <input type="number" id="quantity"   placeholder="Opening Quantity" min="0" step="1">
-    <input type="date"   id="expiryDate">
-    <button class="btn btn-add" id="saveBtn" onclick="addProduct()">Add Product</button>
-    <button class="btn btn-delete" type="button" onclick="clearForm()">Cancel</button>
-  </div>
+  <div id="stockSummary" class="summary-chips"></div>
   <div class="top-bar">
     <div class="search-bar">
-      <input type="text" id="searchInput" placeholder="Search by product, company or category..." oninput="filterProducts()">
+      <input type="text" id="searchInput" placeholder="Search name, code, barcode, brand or category..." oninput="filterProducts()">
     </div>
     <div class="sort-bar">
-      <label for="sortOption"><strong>Sort by:</strong></label>
+      <select id="viewFilter" onchange="filterProducts()">
+        <option value="">All products</option>
+        <option value="low">Low stock (reorder)</option>
+        <option value="out">Out of stock</option>
+        <option value="expiring">Expiring within 90 days</option>
+        <option value="expired">Has expired stock</option>
+        <option value="rx">Prescription only</option>
+      </select>
       <select id="sortOption" onchange="sortProducts()">
-        <option value="">-- Select --</option>
-        <option value="alphabetical">Alphabetical (A–Z)</option>
-        <option value="quantity">Quantity (Lowest → Highest)</option>
-        <option value="expiry">Expiry Date (Earliest First)</option>
+        <option value="">Name (A–Z)</option>
+        <option value="quantity">Quantity (lowest first)</option>
+        <option value="expiry">Expiry (earliest first)</option>
+        <option value="category">Category</option>
       </select>
     </div>
   </div>
+  <div class="table-scroll">
   <table id="stockTable">
-    <thead>
-      <tr>
-        <th>Select</th><th>Product Name</th><th>Buying Price</th><th>Wholesale Price</th><th>Retail Price</th>
-        <th>Weight</th><th>Company</th><th>Category</th><th>Details</th><th>Quantity</th><th>Expiry Date</th><th>Actions</th>
-      </tr>
-    </thead>
-    <tbody><tr><td colspan="12">Loading…</td></tr></tbody>
+    <thead><tr>
+      <th>Sell</th><th>Product</th><th>Code / Barcodes</th><th>Units & prices</th><th>VAT</th>
+      <th>Stock</th><th>Avg cost</th><th>Reorder at</th><th>Next expiry</th><th>Actions</th>
+    </tr></thead>
+    <tbody><tr><td colspan="10">Loading…</td></tr></tbody>
   </table>
+  </div>
   <div class="btn-container" style="margin-top:15px;">
     <button class="btn btn-add" onclick="proceedToSell()">Proceed to Sell</button>
   </div>

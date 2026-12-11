@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="preconnect" href="https://quhorqxtzhpuxeujgxfw.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+
   <!-- ═══════════════════════════════════════════
      PASTE THIS BLOCK INTO <head> OF EVERY PAGE
      ═══════════════════════════════════════════ -->
@@ -41,7 +44,7 @@
 <!-- ═══════════════════════════════════════════
      END OF HEAD SNIPPET
      ═══════════════════════════════════════════ -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.57.0/dist/tabler-icons.min.css">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Debts Report</title>
@@ -321,62 +324,35 @@
   <link rel="stylesheet" href="./css/inventra-extra.css">
 </head>
 <body>
-<!-- Toggle Button -->
-<button class="toggle-btn" onclick="toggleSidebar()" aria-label="Toggle menu">
-  <i class="ti ti-menu-2"></i>
-</button>
-<!-- Sidebar (links are built from the logged-in user's role) -->
+<button class="toggle-btn" onclick="toggleSidebar()" aria-label="Toggle menu"><i class="ti ti-menu-2"></i></button>
 <div class="sidebar" id="sidebar">
   <div class="sidebar-logo">
     <i class="ti ti-package" aria-hidden="true"></i>
     <span class="sidebar-logo-text">Inventra</span>
   </div>
   <div class="sidebar-divider"></div>
+  <div id="sidebarContext"></div>
   <div id="sidebarLinks"></div>
   <div class="sidebar-spacer"></div>
   <div class="sidebar-divider"></div>
-  <a href="#" class="logout-link">
-    <i class="ti ti-logout" aria-hidden="true"></i>
-    <span class="nav-label">Logout</span>
-  </a>
+  <a href="#" class="logout-link"><i class="ti ti-logout" aria-hidden="true"></i><span class="nav-label">Logout</span></a>
 </div>
 
 <div class="main-content">
   <div class="container">
     <div class="topbar">
-      <div class="title-area">
-        <h1>📋 Outstanding Debts</h1>
-        <p>Who owes what. A payment from a debtor clears their oldest receipts first.</p>
-      </div>
-      <div class="top-actions">
-        <button class="btn btn-export" onclick="exportDebts()">🧾 Export (CSV)</button>
-      </div>
+      <div class="title-area"><h1>📋 Outstanding Debts</h1>
+        <p>Who owes what. A payment from a debtor clears their oldest receipts first.</p></div>
+      <div class="top-actions"><button class="btn btn-export" onclick="exportDebts()">🧾 Export (CSV)</button></div>
     </div>
     <div class="summary-grid">
-      <div class="card summary-card">
-        <h3>Total Unpaid Debts</h3>
-        <div class="amount danger-text" id="totalDebt">Ksh 0.00</div>
-      </div>
-      <div class="card summary-card">
-        <h3>Debt Repayments Received</h3>
-        <div class="amount success-text" id="totalCleared">Ksh 0.00</div>
-      </div>
-      <div class="card summary-card">
-        <h3>Debtors</h3>
-        <div class="amount" id="totalDebtors">0</div>
-      </div>
+      <div class="card summary-card"><h3>Total Unpaid Debts</h3><div class="amount danger-text" id="totalDebt">0</div></div>
+      <div class="card summary-card"><h3>Debt Repayments Received</h3><div class="amount success-text" id="totalCleared">0</div></div>
+      <div class="card summary-card"><h3>Debtors</h3><div class="amount" id="totalDebtors">0</div></div>
     </div>
-    <div class="search-box">
-      <input type="text" id="searchDebtor" placeholder="🔍 Search by debtor name or phone..." oninput="renderDebts()"/>
-    </div>
-    <div class="table-card">
-      <div class="table-wrapper">
-        <div id="debtContainer"><div class="empty-state">Loading…</div></div>
-      </div>
-    </div>
-    <div class="footer-actions">
-      <a href="#" id="backBtn" class="btn btn-back">⬅ Back to Stock</a>
-    </div>
+    <div class="search-box"><input type="text" id="searchDebtor" placeholder="🔍 Search by debtor name or phone..." oninput="renderDebts()"/></div>
+    <div class="table-card"><div class="table-wrapper"><div id="debtContainer"><div class="empty-state">Loading…</div></div></div></div>
+    <div class="footer-actions"><a href="#" id="backBtn" class="btn btn-back">⬅ Back to Stock</a></div>
   </div>
 </div>
 

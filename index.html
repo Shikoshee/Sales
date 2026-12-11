@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="preconnect" href="https://quhorqxtzhpuxeujgxfw.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+
   <!-- ═══════════════════════════════════════════
      PASTE THIS BLOCK INTO <head> OF EVERY PAGE
      ═══════════════════════════════════════════ -->
@@ -423,30 +426,18 @@ function dismissInstall(e) {
   <div class="container">
     <h2 id="formTitle">Login</h2>
     <form id="loginForm">
-      <div class="form-group">
-        <label for="email">Email</label>
-        <input type="email" id="email" required autocomplete="username">
-      </div>
-      <div class="form-group">
-        <label for="password">Password</label>
-        <input type="password" id="password" required autocomplete="current-password">
-      </div>
+      <div class="form-group"><label for="email">Email</label><input type="email" id="email" required autocomplete="username"></div>
+      <div class="form-group"><label for="password">Password</label><input type="password" id="password" required autocomplete="current-password"></div>
       <button class="btn" type="submit">Login</button>
       <p style="text-align:center;margin:10px 0 0"><a href="#" id="forgotLink">Forgot password?</a></p>
+      <p style="text-align:center;margin:10px 0 0">New business? <a href="register.html">Register your business</a></p>
     </form>
     <form id="resetForm" class="hidden">
-      <div class="form-group">
-        <label for="newPassword">New Password (min. 8 characters)</label>
-        <input type="password" id="newPassword" required minlength="8" autocomplete="new-password">
-      </div>
-      <div class="form-group">
-        <label for="newPassword2">Confirm New Password</label>
-        <input type="password" id="newPassword2" required autocomplete="new-password">
-      </div>
+      <div class="form-group"><label for="newPassword">New Password (min. 8 characters)</label><input type="password" id="newPassword" required minlength="8" autocomplete="new-password"></div>
+      <div class="form-group"><label for="newPassword2">Confirm New Password</label><input type="password" id="newPassword2" required autocomplete="new-password"></div>
       <button class="btn" type="submit">Save New Password</button>
     </form>
     <p id="errorMsg" style="color:red;text-align:center;font-weight:bold;margin-top:8px;"></p>
-    <p style="margin-top:0px; font-size:0.9rem; color:#666;">Your role (Admin or User) is set by the administrator — just enter your email and password.</p>
   </div>
 
   <footer>

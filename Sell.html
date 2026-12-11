@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="preconnect" href="https://quhorqxtzhpuxeujgxfw.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+
   <!-- ═══════════════════════════════════════════
      PASTE THIS BLOCK INTO <head> OF EVERY PAGE
      ═══════════════════════════════════════════ -->
@@ -37,7 +40,7 @@
 <!-- ═══════════════════════════════════════════
      END OF HEAD SNIPPET
      ═══════════════════════════════════════════ -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.57.0/dist/tabler-icons.min.css">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sell Products</title>
@@ -205,87 +208,85 @@
   <link rel="stylesheet" href="./css/inventra-extra.css">
 </head>
 <body>
-<!-- Toggle Button -->
-<button class="toggle-btn" onclick="toggleSidebar()" aria-label="Toggle menu">
-  <i class="ti ti-menu-2"></i>
-</button>
-<!-- Sidebar (links are built from the logged-in user's role) -->
+<button class="toggle-btn" onclick="toggleSidebar()" aria-label="Toggle menu"><i class="ti ti-menu-2"></i></button>
 <div class="sidebar" id="sidebar">
   <div class="sidebar-logo">
     <i class="ti ti-package" aria-hidden="true"></i>
     <span class="sidebar-logo-text">Inventra</span>
   </div>
   <div class="sidebar-divider"></div>
+  <div id="sidebarContext"></div>
   <div id="sidebarLinks"></div>
   <div class="sidebar-spacer"></div>
   <div class="sidebar-divider"></div>
-  <a href="#" class="logout-link">
-    <i class="ti ti-logout" aria-hidden="true"></i>
-    <span class="nav-label">Logout</span>
-  </a>
+  <a href="#" class="logout-link"><i class="ti ti-logout" aria-hidden="true"></i><span class="nav-label">Logout</span></a>
 </div>
 
 <div class="main-content">
-  <h1>🛒 Sell Products</h1>
+  <h1>🛒 Sell <small class="branch-tag" id="branchLabel"></small></h1>
   <div class="section">
-    <h3>Search Product</h3>
-    <input type="text" id="searchProduct" placeholder="Search product..." autocomplete="off">
+    <h3>Scan or type a barcode / product code</h3>
+    <input type="text" id="scanInput" placeholder="Scan barcode here and press Enter" autocomplete="off" class="scan-input">
+    <h3>Or search</h3>
+    <input type="text" id="searchProduct" placeholder="Search product name, code or category..." autocomplete="off">
     <div id="searchResults"></div>
   </div>
   <div class="section">
-    <h3>Products</h3>
+    <h3>Items</h3>
     <div id="sellContainer"></div>
   </div>
   <div class="section">
-    <h3>Customer Details</h3>
+    <h3>Customer</h3>
     <label>Customer Name</label>
     <input type="text" id="customerName" placeholder="N/A" maxlength="120">
     <label>Sale Type</label>
-    <select id="saleType">
-      <option value="Retail">Retail</option>
-      <option value="Wholesale">Wholesale</option>
-    </select>
+    <select id="saleType"><option value="Retail">Retail</option><option value="Wholesale">Wholesale</option></select>
     <div id="wholesaleField" class="hidden">
-      <label>Wholesale Shop Name</label>
-      <input type="text" id="wholesaleShop" placeholder="Enter shop name" maxlength="120">
+      <label>Wholesale customer / shop name</label>
+      <input type="text" id="wholesaleShop" maxlength="120">
+    </div>
+    <div id="rxField" class="hidden rx-box">
+      <label>Prescription number * <small>(required for Rx items)</small></label>
+      <input type="text" id="rxRef" maxlength="60">
+      <label>Prescriber / clinic</label>
+      <input type="text" id="rxPrescriber" maxlength="120">
     </div>
   </div>
   <div class="section">
-    <h3>Payment Details</h3>
+    <h3>Payment</h3>
     <label>Payment Method</label>
     <select id="payment">
-      <option value="Cash">Cash</option>
-      <option value="Mpesa">Mpesa</option>
-      <option value="Card">Card</option>
-      <option value="Debt">Debt (pay later)</option>
+      <option value="Cash">Cash</option><option value="Mpesa">M-Pesa</option><option value="Card">Card</option><option value="Debt">Debt (pay later)</option>
     </select>
     <div id="mpesaField" class="hidden">
+      <p class="hint" id="mpesaPayTo"></p>
       <label>Customer Phone Number</label>
       <input type="tel" id="mpesaPhone" placeholder="07XXXXXXXX">
-      <button type="button" class="btn" style="background:#28a745;color:white;margin-top:10px;" onclick="triggerMpesaPrompt()">
-        📲 Send M-Pesa Prompt
-      </button>
-      <label>M-Pesa Transaction Code <small>(from the confirmation SMS)</small></label>
+      <button type="button" class="btn" id="mpesaPromptBtn" style="background:#28a745;color:white;margin-top:10px;" onclick="triggerMpesaPrompt()">📲 Send M-Pesa Prompt</button>
+      <div id="mpesaStatus" class="mpesa-status hidden"></div>
+      <div id="mpesaUnused" class="hidden"></div>
+      <label>M-Pesa Transaction Code <small id="mpesaCodeHint">(filled in automatically when the prompt is paid, or type it from the SMS)</small></label>
       <input type="text" id="mpesaCode" placeholder="e.g. SKL3ABCD12" maxlength="12" style="text-transform:uppercase">
     </div>
-    <label id="amountLabel">Cash Received (Ksh)</label>
-    <input type="number" id="amountPaid" value="" min="0" step="0.01" placeholder="0">
+    <label id="amountLabel">Cash Received</label>
+    <input type="number" id="amountPaid" min="0" step="0.01" placeholder="0">
     <button type="button" class="btn" id="payFullBtn" style="background:#0f766e;color:#fff;margin-top:8px;">Paid in full</button>
     <div id="debtorField" class="hidden">
       <label>Debtor Name <small>(required for any unpaid balance)</small></label>
-      <input type="text" id="debtorName" placeholder="Enter debtor name" maxlength="120">
+      <input type="text" id="debtorName" maxlength="120">
       <label>Debtor Phone</label>
       <input type="tel" id="debtorPhone" placeholder="07XXXXXXXX">
     </div>
   </div>
   <div class="section">
-    <h3>Sale Summary</h3>
-    <p class="summary"><strong>Subtotal:</strong> <span id="subTotal">Ksh 0.00</span></p>
-    <p class="summary"><strong>Discounts:</strong> <span id="discTotal">Ksh 0.00</span></p>
-    <p class="summary"><strong>Total:</strong> <span id="grandTotal">Ksh 0.00</span></p>
-    <p class="summary"><strong>Paid now:</strong> <span id="paidNow">Ksh 0.00</span></p>
-    <p class="summary" id="changeRow"><strong>Change to give:</strong> <span id="change">Ksh 0.00</span></p>
-    <p class="summary"><strong>Balance (debt):</strong> <span id="balance">Ksh 0.00</span></p>
+    <h3>Summary</h3>
+    <p class="summary"><strong>Subtotal:</strong> <span id="subTotal">0</span></p>
+    <p class="summary"><strong>Discounts:</strong> <span id="discTotal">0</span></p>
+    <p class="summary"><strong>Total:</strong> <span id="grandTotal">0</span></p>
+    <p class="summary hidden" id="vatRow"><strong>VAT included:</strong> <span id="vatTotal">0</span></p>
+    <p class="summary"><strong>Paid now:</strong> <span id="paidNow">0</span></p>
+    <p class="summary" id="changeRow"><strong>Change to give:</strong> <span id="change">0</span></p>
+    <p class="summary"><strong>Balance (debt):</strong> <span id="balance">0</span></p>
     <div id="formErrors" class="form-errors"></div>
   </div>
   <div class="section">
@@ -294,6 +295,7 @@
     <button class="btn btn-back"  onclick="goBack()">⬅ Back to Stock</button>
   </div>
 </div>
+<div id="payToasts" class="pay-toasts" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="./js/app.js"></script>
