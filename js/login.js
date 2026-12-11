@@ -15,7 +15,16 @@
     if (!p) return false;
     if (!p.active) {
       await sb.auth.signOut();
-      show("❌ Your account is not active yet. Ask the administrator to activate it.");
+      show("❌ Your account is not active yet. Ask your manager to activate it.");
+      return false;
+    }
+    if (p.role === "super_admin") { location.replace(p.business_id ? "admin_dashboard.html" : "platform.html"); return true; }
+    if (!p.business_id) { location.replace("register.html"); return true; }     // signed up, business not registered yet
+    const st = p.business?.status;
+    if (st !== "active") {
+      await sb.auth.signOut();
+      show(st === "pending" ? `⏳ "${p.business.name}" is waiting for approval. Try again once it has been approved.`
+                            : `⛔ "${p.business?.name || "This business"}" is suspended. Contact the system administrator.`);
       return false;
     }
     location.replace(p.role === "user" ? "user_stock.html" : "Stock.html");

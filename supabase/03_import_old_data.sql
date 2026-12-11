@@ -15,6 +15,14 @@
 --  Safe to re-run: products/receipts already imported are skipped.
 -- =====================================================================
 
+-- Stop if the multi-business upgrade (04) has already been installed:
+-- running this file again would put the old single-shop functions back.
+do $$ begin
+  if to_regclass('public.businesses') is not null then
+    raise exception 'Inventra is already upgraded to multi-business (04_multi_business.sql). Do not run this file again.';
+  end if;
+end $$;
+
 -- Reads a value from an old row whatever the column's spelling
 -- (productName / productname / product_name all match).
 create or replace function pg_temp.col(j jsonb, k text) returns text language sql immutable as $$

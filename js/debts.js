@@ -11,7 +11,7 @@
   async function load() {
     try {
       const { data, error } = await sb.from("sales")
-        .select("id, receipt_no, debtor_name, debtor_phone, customer_name, total, amount_paid, balance, created_at, client_id")
+        .select("id, receipt_no, branch_id, debtor_name, debtor_phone, customer_name, total, amount_paid, balance, created_at, client_id")
         .gt("balance", 0).eq("voided", false).order("created_at");
       if (error) throw error;
       open = data || [];
@@ -68,7 +68,7 @@
           </tr>
           ${expanded.has(g.key) ? g.receipts.map(s => `
           <tr class="receipt-row">
-            <td colspan="2">↳ ${esc(s.receipt_no)}</td>
+            <td colspan="2">↳ ${esc(s.receipt_no)}${Inv.branches.length > 1 ? ` <small>· ${esc(Inv.branchName(s.branch_id))}</small>` : ""}</td>
             <td>${esc(kDateTime(s.created_at))}</td>
             <td>Total ${money(s.total)}<br><small>Paid ${money(s.amount_paid)}</small></td>
             <td class="danger-text">${money(s.balance)}</td>
@@ -115,13 +115,13 @@
   window.renderDebts = render;
 
   window.exportDebts = function () {
-    const rows = [["Debtor", "Phone", "Receipt", "Date", "Total", "Paid", "Balance"]];
-    groups().forEach(g => g.receipts.forEach(s => rows.push([g.name, g.phone, s.receipt_no, kDateTime(s.created_at), s.total, s.amount_paid, s.balance])));
+    const rows = [["Debtor", "Phone", "Receipt", "Branch", "Date", "Total", "Paid", "Balance"]];
+    groups().forEach(g => g.receipts.forEach(s => rows.push([g.name, g.phone, s.receipt_no, Inv.branchName(s.branch_id), kDateTime(s.created_at), s.total, s.amount_paid, s.balance])));
     Inv.downloadCSV(`debts_${Inv.today()}.csv`, rows);
   };
 
   (async () => {
-    await Inv.requireAuth(["user", "admin", "super_admin"]);
+    await Inv.requireAuth(["user", "owner", "admin", "super_admin"]);
     $("backBtn").href = Inv.isAdmin() ? "Stock.html" : "user_stock.html";
     await load();
     const refresh = Inv.debounce(load, 600);

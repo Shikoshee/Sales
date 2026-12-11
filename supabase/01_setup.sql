@@ -24,6 +24,14 @@
 --  Safe to re-run: every statement is "if not exists" / "or replace".
 -- =====================================================================
 
+-- Stop if the multi-business upgrade (04) has already been installed:
+-- running this file again would put the old single-shop functions back.
+do $$ begin
+  if to_regclass('public.businesses') is not null then
+    raise exception 'Inventra is already upgraded to multi-business (04_multi_business.sql). Do not run this file again.';
+  end if;
+end $$;
+
 create extension if not exists pgcrypto;
 
 -- ---------------------------------------------------------------------
